@@ -8,11 +8,7 @@
 
 ## 始める前に: Harness
 
-kagent 1.x はすべての Agent を **Harness** の上で動かします。Harness は、どの
-ランタイムがエージェントを実行するか、どの Agent Substrate WorkerPool で動くか、
-スナップショットをどこに置くかを決めます。kagent をインストールしても Harness は
-1 つも作られず、サンプルエージェントは Harness 名を参照するので、まず確認して
-ください:
+kagent 1.x はすべての Agent を **Harness** の上で実行します。Harness は、どのランタイムがエージェントを実行するか、どの Agent Substrate WorkerPool 上で動かすか、スナップショットをどこに保存するかを定めます。kagent のインストール方法によっては、Harness がクラスタにすでに存在する場合も、存在しない場合もあります。サンプルエージェントは Harness 名を参照するため、まず確認してください：
 
 ```bash
 kubectl get harnesses.api.kagent.dev -n kagent

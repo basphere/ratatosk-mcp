@@ -5,6 +5,31 @@ Helm chart `appVersion`; see `docs/` for the release procedure.
 
 ## [Unreleased]
 
+### Fixed
+
+- **The upgrade instructions now apply the new chart defaults.** The
+  installation guide and chart README previously instructed users to run
+  `git pull` and then `helm upgrade`, using `--reuse-values` to carry over
+  values set during installation. `--reuse-values` does not apply defaults
+  from the new chart, so a chart-version upgrade can leave changed defaults,
+  such as the container image address and memory limit, at their old values.
+  With the old image address, new pods cannot pull the image and fail to
+  start. With the old memory limit, concurrent calls can cause the container
+  to be killed. The docs now instruct users to check out the release tag in
+  the clone and run `helm upgrade` without `--set` or `-f`. Values specified
+  during the previous install or upgrade are retained, and other values use
+  the new chart defaults. To change values during the upgrade, use
+  `--reset-then-reuse-values` with Helm 3.14 or later. If `--reuse-values` was
+  already used, run `helm upgrade` again with the same chart version and
+  without `--set` or `-f` to apply the new chart defaults. The instructions
+  use a release-tag checkout instead of `git pull`, which does not work in a
+  clone with a release tag checked out.
+- **The kagent 1.x documentation no longer assumes that Harness is absent.**
+  The installation guide, chart README, example README, and chart installation
+  notes previously stated that installing kagent does not create a Harness. A
+  Harness may or may not already exist depending on how kagent was installed,
+  so the docs now advise checking first.
+
 ## [1.2.0] — 2026-11-21
 
 ### Added

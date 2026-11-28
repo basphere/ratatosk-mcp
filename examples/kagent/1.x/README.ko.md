@@ -8,10 +8,7 @@ kagent 0.x라면 [`../0.x/`](../0.x/README.ko.md)를 쓰세요. 서버와 에이
 
 ## 시작 전에: Harness
 
-kagent 1.x는 모든 Agent를 **Harness** 위에서 돌립니다. Harness는 어떤 런타임이
-에이전트를 실행하는지, 어느 Agent Substrate WorkerPool에서 도는지, 스냅샷을 어디에
-두는지를 정합니다. kagent를 설치해도 Harness는 하나도 생기지 않고, 예제
-에이전트는 Harness 이름을 가리키므로 먼저 확인하세요:
+kagent 1.x는 모든 Agent를 **Harness** 위에서 실행합니다. Harness는 어떤 런타임이 에이전트를 실행하는지, 어느 Agent Substrate WorkerPool에서 실행하는지, 스냅샷을 어디에 저장하는지를 정합니다. kagent 설치 방법에 따라 Harness가 클러스터에 이미 있을 수도 없을 수도 있습니다. 예제 에이전트는 Harness 이름을 가리키므로 먼저 확인합니다:
 
 ```bash
 kubectl get harnesses.api.kagent.dev -n kagent

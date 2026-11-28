@@ -5,9 +5,10 @@ does not know the 1.x group, so the shape follows the cluster, not a value.
 The instructions and tool names come from _agent-prompt.tpl for both.
 
 kagent 1.x runs every Agent on a Harness the platform owner creates, and a
-fresh kagent install has none. Without kagent.harness the Agent is skipped
-rather than failing the install: the server and its RemoteMCPServer still
-land, and NOTES.txt says how to add the agent.
+fresh kagent install may or may not have one, depending on how kagent was
+installed. Without kagent.harness the Agent is skipped rather than failing
+the install: the server and its RemoteMCPServer still land, and NOTES.txt
+says how to add the agent.
 */ -}}
 {{- if and .Values.kagent.enabled .Values.kagent.agent.enabled }}
 {{- $toolServerNS := "" }}

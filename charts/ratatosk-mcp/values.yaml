@@ -104,11 +104,11 @@ kagent:
   enabled: false
   # Name of the ModelConfig in your kagent installation
   modelConfig: default-model-config
-  # kagent 1.x only: the Harness (in this release's namespace) the example
-  # Agent runs on. kagent 1.x creates no default Harness, so this has no
-  # default either; while it is empty on a 1.x cluster the Agent is skipped
-  # (the server and its RemoteMCPServer still install) and NOTES.txt says how
-  # to add it. Ignored on kagent 0.x.
+  # kagent 1.x only: the Harness (in the namespace where this chart is
+  # installed) the example Agent runs on. Harness names vary by cluster, and a
+  # Harness may not exist, so this has no default either; while it is empty on
+  # a 1.x cluster the Agent is skipped (the server and its RemoteMCPServer
+  # still install) and NOTES.txt says how to add it. Ignored on kagent 0.x.
   harness: ""
   agent:
     # false registers the server only, without the example Agent

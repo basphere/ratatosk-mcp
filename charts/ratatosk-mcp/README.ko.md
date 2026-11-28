@@ -57,7 +57,7 @@ helm install ratatosk-mcp ./charts/ratatosk-mcp \
 
 kagent 1.x 환경에서는 아래 세 가지를 확인합니다.
 
-- 모든 Agent는 Harness 위에서 실행되지만 kagent 설치 시 기본 Harness가 자동으로 생성되지 않으므로, `kagent.harness`에 해당 네임스페이스의 Harness를 지정하기 전까지 차트는 서버와 `RemoteMCPServer`만 설치하고 에이전트는 건너뜁니다. 추후 에이전트를 추가하는 방법은 설치 완료 안내(NOTES)에 출력됩니다.
+- 모든 Agent는 Harness 위에서 실행됩니다. `kagent.harness`에 해당 네임스페이스의 Harness를 지정하기 전까지 차트는 서버와 `RemoteMCPServer`만 설치하고 에이전트는 건너뜁니다. 에이전트를 추가하는 방법은 설치 완료 안내(NOTES)에 출력됩니다.
 - kagent 1.x 에이전트는 짧은 Service 이름을 해석하지 못하므로 `RemoteMCPServer` URL에는 Service 전체 도메인 이름(`<service>.<namespace>.svc.<clusterDomain>`)이 들어갑니다. 클러스터 도메인이 `cluster.local`이 아니면 `clusterDomain` 값을 변경합니다.
 - 에이전트의 클러스터 접근은 읽기 전용으로 제한합니다. kagent 런타임에서는 위 도구 목록이 적용되지만, Claude Harness는 kagent 도구 서버의 도구를 쓰기 도구까지 모두 노출합니다. kagent 런타임 Harness를 사용하거나 도구 서버를 읽기 전용으로 구성합니다. [설치 안내](../../docs/install.ko.md#kagent-1x)를 참조합니다.
 
@@ -69,4 +69,4 @@ Helm을 사용하지 않고 설치하는 방법은 [`examples/kagent/`](../../ex
 helm upgrade ratatosk-mcp ./charts/ratatosk-mcp
 ```
 
-설치할 때 `--set`이나 `-f`로 지정했던 값은 업그레이드할 때 자동으로 이어지지 않으므로, 같은 값을 다시 지정하거나 `--reuse-values` 옵션을 붙입니다. `image.tag`로 버전을 고정하지 않았다면 컨테이너 이미지는 차트의 `appVersion`을 따릅니다.
+설정값 옵션 없이 업그레이드하면 직전 설치나 업그레이드 때 지정한 설정값은 이어지고, 나머지 값에는 새 차트의 기본값이 적용됩니다. 업그레이드하면서 설정값을 바꾸려면 `--reset-then-reuse-values`를 사용합니다(Helm 3.14 이상). 차트 버전이 달라질 때는 `--reuse-values`를 사용하지 않습니다. 새 차트의 기본값이 적용되지 않기 때문입니다. `image.tag`로 고정하지 않았다면 컨테이너 이미지는 차트의 `appVersion`을 따릅니다. 클론을 릴리스 태그로 옮기는 방법과 나머지 업그레이드 설명은 [설치 안내](../../docs/install.ko.md#업그레이드)의 "업그레이드" 절을 참고합니다.
