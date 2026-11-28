@@ -131,6 +131,13 @@ Helm chart `appVersion`; see `docs/` for the release procedure.
   notes previously stated that installing kagent does not create a Harness. A
   Harness may or may not already exist depending on how kagent was installed,
   so the docs now advise checking first.
+- **`check_stack` briefings now return `"changes": []` when the requested
+  `kinds` match no changes.** Previously, `changes` was omitted, unlike the
+  checked `before_upgrade` and `later_in_range` fields, which return `[]`;
+  this left agents unable to distinguish no changes from an unchecked field,
+  as happened when an agent queried a real cluster with
+  `kinds: ["deprecations"]`. `check_upgrade` already returned `[]`, and the
+  same behavior for `before_upgrade` was fixed in 1.1.0.
 
 ## [1.2.0] — 2026-11-21
 
