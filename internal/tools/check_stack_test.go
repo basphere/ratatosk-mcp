@@ -472,6 +472,13 @@ func TestKindsNarrowABriefing(t *testing.T) {
 	if !res.IsError {
 		t.Error("a briefing asked for a counted kind must say where to read it")
 	}
+	// A kind that matches nothing answers "changes":[] like before_upgrade and
+	// later_in_range, never a missing key: an agent that asked for deprecations
+	// could not tell none from not checked (field report, 2026-11-28).
+	res, _, _ = h.checkStackTool(context.Background(), nil, checkStackArgs{Components: []stackComponent{{Project: "etcd", Version: "v3.5.30"}}, Kinds: stringList{"deprecations"}, Detail: "brief"})
+	if text := res.Content[0].(*mcp.TextContent).Text; res.IsError || !strings.Contains(text, `"changes":[]`) {
+		t.Errorf("kinds deprecations must answer an empty changes list: %.600s", text)
+	}
 }
 
 // check_stack reads a project's newest releases, whatever the branch, and

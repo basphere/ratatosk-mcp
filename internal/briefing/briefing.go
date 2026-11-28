@@ -109,8 +109,14 @@ type Briefing struct {
 	// Upgrade is a pointer for the same reason as Releases: "[]" is checked
 	// and empty, absent is not checked. 1.1.0 left an empty list out, and four
 	// agent runs could not tell the two apart (2026-11-20).
-	Upgrade        *[]UpgradeItem `json:"before_upgrade,omitempty"`
-	Changes        []Change       `json:"changes,omitempty"`
+	Upgrade *[]UpgradeItem `json:"before_upgrade,omitempty"`
+	// Changes follows the same rule without a pointer: omitzero leaves a nil
+	// list out (not checked) and answers an empty one as "[]" (checked, none).
+	// Build and Narrow keep it non-nil. With omitempty, a kinds filter that
+	// matched nothing dropped the key while before_upgrade and later_in_range
+	// answered "[]", and an agent could not tell none from not checked (field
+	// report, 2026-11-28: cilium, kinds deprecations).
+	Changes        []Change       `json:"changes,omitzero"`
 	ChangesOmitted map[string]int `json:"changes_omitted,omitempty"`
 	// The rest is 1.2.0. ChangesMore, LaterInRange: see Build.
 	ChangesMore      []MoreLine         `json:"changes_more,omitempty"`
@@ -354,6 +360,9 @@ func Build(docs []*release.Doc, alreadyFixed map[string]bool, runningKey []int) 
 		}
 		shown[c.Kind]++
 		kept = append(kept, c)
+	}
+	if kept == nil {
+		kept = []Change{} // checked and none: answered as "[]" (see Briefing.Changes)
 	}
 	b.Changes = kept
 	b.Summary.DistinctAdvisories = tally.Counts()

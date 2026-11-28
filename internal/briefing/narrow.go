@@ -33,7 +33,7 @@ func (b *Briefing) Narrow(k map[string]bool) {
 	if len(k) == 0 {
 		return
 	}
-	var ch []Change
+	ch := []Change{} // non-nil: nothing of the asked kinds is answered as "[]" (see Briefing.Changes)
 	for _, c := range b.Changes {
 		if k[c.Kind] {
 			ch = append(ch, c)
