@@ -68,10 +68,7 @@ kagent 0.x のサポートは、kagent 1.x が正式リリースされた時点�
 
 kagent 1.x では：
 
-- すべての Agent は Harness の上で動き、kagent は Harness を作りません。
-  `kagent.harness` にこのネームスペースの Harness を指定するまで、チャートは
-  サーバーと RemoteMCPServer だけをインストールし、エージェントは作りません。
-  エージェントを追加する方法はインストール後の案内（NOTES）に出ます。
+- すべての Agent は Harness の上で動きます。`kagent.harness` にこのネームスペースの Harness を指定するまで、チャートはサーバーと `RemoteMCPServer` だけをインストールし、エージェントは作成しません。エージェントを追加する方法はインストール後の案内（NOTES）に出ます。
 - RemoteMCPServer の URL は Service の完全な名前
   （`<service>.<namespace>.svc.<clusterDomain>`）です。kagent 1.x の
   エージェントは短い名前を解決できないためです。クラスタのドメインが
@@ -91,6 +88,4 @@ Helm を使わない場合は [`examples/kagent/`](../../examples/kagent/README.
 helm upgrade ratatosk-mcp ./charts/ratatosk-mcp
 ```
 
-`--set`・`-f` で指定した値は自動では引き継がれません。同じ値を再指定するか
-`--reuse-values` を付けてください。`image.tag` で固定しない限りイメージは
-チャートの `appVersion` に従います。
+値を指定するオプションなしでアップグレードすると、直前のインストールまたはアップグレードで指定した値が引き継がれ、それ以外には新しいチャートのデフォルトが使われます。アップグレード時に値を変更する場合は、`--reset-then-reuse-values` を付けます（Helm 3.14 以降）。チャートのバージョンが変わるアップグレードでは `--reuse-values` を使わないでください。新しいチャートのデフォルトが適用されないためです。`image.tag` で固定していなければ、コンテナイメージはチャートの `appVersion` に従います。クローンをリリースタグに切り替える方法とアップグレード手順の詳細は、[インストールガイド](../../docs/install.ja.md#アップグレード)の「アップグレード」を参照してください。

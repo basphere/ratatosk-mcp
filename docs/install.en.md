@@ -323,13 +323,55 @@ http://ratatosk-mcp.<namespace>.svc:8080/mcp
 
 ### Upgrade
 
+Before upgrading, check out the target release tag in the clone:
+
 ```bash
-git -C ratatosk-mcp pull
+git -C ratatosk-mcp fetch --tags
+git -C ratatosk-mcp checkout <release tag>
+```
+
+See [Version pinning](#version-pinning) in this document for the command to
+check out a release tag. If you specified `--namespace` when installing, use
+the same `--namespace` with the upgrade command. Then run `helm upgrade`
+without `--set` or `-f` flags:
+
+```bash
 helm upgrade ratatosk-mcp ./ratatosk-mcp/charts/ratatosk-mcp
 ```
 
-If you changed values with `--set` at install time, pass the same values
-again on upgrade, or add `--reuse-values`.
+Without `--set` or `-f`, Helm keeps the values set during the most recent
+install or upgrade and uses the new chart's defaults for everything else. You
+can see the currently set values with `helm get values ratatosk-mcp`.
+
+To change or add values during an upgrade, pass the
+`--reset-then-reuse-values` flag:
+
+```bash
+helm upgrade ratatosk-mcp ./ratatosk-mcp/charts/ratatosk-mcp --reset-then-reuse-values --set <key>=<value>
+```
+
+Helm starts from the new chart's defaults, layers values set during the most
+recent install or upgrade on top, and then applies the values passed to this
+command. This flag is available in Helm 3.14 and later. On earlier versions of
+Helm, pass all needed values again. Passing `--set` or `-f` alone drops
+previously set values and uses only the new values with the new chart's
+defaults.
+
+**Do not use `--reuse-values` when upgrading to a different chart version.**
+That flag keeps every value from the previous install or upgrade, including
+the old chart's defaults, and layers only newly passed values on top. The new
+chart's defaults are not applied. Defaults changed between chart versions stay
+at their old values, and values added in the new chart remain unset. For
+example, defaults such as the container image address and the memory limit
+have changed in this chart. Keeping an old image address prevents a new pod
+from pulling the new image, so it fails to start. Keeping an old memory limit
+can cause the pod to be killed while handling concurrent calls.
+
+When skipping multiple releases, read the [changelog](../CHANGELOG.md) for
+every release in between first. Each release's removed tools and changed
+defaults are listed there. If you manage the agent's tool list directly
+instead of using the chart-created agent or the repository's example manifests
+as-is, check that no removed tool remains in that list.
 
 ## kagent integration
 
@@ -376,8 +418,9 @@ No clone is needed on this route. The manifests carry `namespace: kagent`.
 ### kagent 1.x
 
 **First, a Harness.** kagent 1.x runs every Agent on a Harness (the runtime,
-the Agent Substrate WorkerPool, and the snapshot location), and a kagent
-install creates none. Check for one in the namespace you install into:
+the Agent Substrate WorkerPool, and the snapshot location). Depending on how
+kagent was installed, a Harness may or may not already exist in the cluster.
+First, check whether one exists in the namespace where you will install:
 
 ```bash
 kubectl get harnesses.api.kagent.dev -n kagent

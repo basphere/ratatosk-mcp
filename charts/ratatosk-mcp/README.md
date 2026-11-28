@@ -67,10 +67,9 @@ kagent 0.x will be removed once kagent 1.x is generally available.
 
 On kagent 1.x:
 
-- Every Agent runs on a Harness, and kagent creates none. Until
-  `kagent.harness` names one in this namespace, the chart installs the server
-  and the RemoteMCPServer but skips the agent; the install notes say how to add
-  it.
+- Every Agent runs on a Harness. Until `kagent.harness` names one in this
+  namespace, the chart installs the server and the RemoteMCPServer but skips
+  the agent; the install notes say how to add it.
 - The RemoteMCPServer URL is the full Service name
   (`<service>.<namespace>.svc.<clusterDomain>`), because kagent 1.x agents
   cannot resolve a short one. Set `clusterDomain` if yours is not
@@ -89,6 +88,12 @@ For plain manifests, see [`examples/kagent/`](../../examples/kagent/README.md).
 helm upgrade ratatosk-mcp ./charts/ratatosk-mcp
 ```
 
-Values you set with `--set`/`-f` are not carried over automatically. Repeat
-them, or add `--reuse-values`. The image follows the chart `appVersion`
-unless `image.tag` pins it.
+Running `helm upgrade` without `--set` or `-f` keeps the values set during the
+most recent install or upgrade and uses the new chart's defaults for
+everything else. To change values during an upgrade, pass the
+`--reset-then-reuse-values` flag (Helm 3.14 or later). Do not use
+`--reuse-values` when changing chart versions, because the new chart's
+defaults are not applied. The container image follows the chart's `appVersion`
+unless `image.tag` pins it. See the
+[Upgrade](../../docs/install.en.md#upgrade) section of the install guide for
+switching the clone to a release tag and further details.

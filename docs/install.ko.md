@@ -218,12 +218,32 @@ http://ratatosk-mcp.<namespace>.svc:8080/mcp
 
 ### 업그레이드
 
+업그레이드하기 전에 클론에서 대상 릴리스 태그를 체크아웃합니다.
+
 ```bash
-git -C ratatosk-mcp pull
+git -C ratatosk-mcp fetch --tags
+git -C ratatosk-mcp checkout <릴리스 태그>
+```
+
+릴리스 태그를 체크아웃하는 명령은 이 문서의 [버전 고정](#버전-고정) 절에 있습니다. 설치할 때 `--namespace`를 지정했다면 업그레이드 명령에도 같은 `--namespace`를 지정합니다. 그런 다음 설정값 옵션 없이 `helm upgrade`를 실행합니다.
+
+```bash
 helm upgrade ratatosk-mcp ./ratatosk-mcp/charts/ratatosk-mcp
 ```
 
-설치할 때 `--set`으로 설정값을 변경했다면 업그레이드할 때도 같은 값을 다시 지정하거나 `--reuse-values` 옵션을 함께 붙입니다.
+`--set`이나 `-f` 없이 실행하면 직전 설치나 업그레이드 때 지정한 설정값이 유지되고, 나머지에는 새 차트의 기본값이 적용됩니다. 현재 지정된 값은 `helm get values ratatosk-mcp`로 확인할 수 있습니다.
+
+업그레이드하면서 설정값을 바꾸거나 더하려면 `--reset-then-reuse-values` 옵션을 붙입니다.
+
+```bash
+helm upgrade ratatosk-mcp ./ratatosk-mcp/charts/ratatosk-mcp --reset-then-reuse-values --set <키>=<값>
+```
+
+이 옵션을 붙이면 새 차트의 기본값에 직전 설치나 업그레이드 때 지정한 설정값을 겹쳐 적용하고, 그 위에 이번 명령으로 지정한 설정값을 적용합니다. `--reset-then-reuse-values`는 Helm 3.14 이상에서 사용할 수 있습니다. 그보다 이전 버전의 Helm에서는 필요한 설정값을 모두 다시 지정합니다. `--set`이나 `-f`만 지정하면 이전에 지정한 설정값이 이어지지 않고, 이번 값과 새 차트의 기본값만 적용되기 때문입니다.
+
+**차트 버전이 달라지는 업그레이드에는 `--reuse-values` 옵션을 사용하지 않습니다.** 이 옵션을 붙이면 직전 설치나 업그레이드 때의 설정값 전체를 그대로 사용하고, 이번에 지정한 설정값만 그 위에 적용합니다. 이전 차트의 기본값까지 그대로 유지되고 새 차트의 기본값은 적용되지 않습니다. 차트 버전 사이에 바뀐 기본값은 이전 값으로 남고, 새 차트에서 추가된 설정값은 지정되지 않은 상태로 남습니다. 예를 들어 이 차트에서는 컨테이너 이미지 주소나 메모리 상한 같은 기본값이 바뀐 적이 있습니다. 이전 이미지 주소가 남으면 새 파드가 새 이미지를 가져오지 못해 시작되지 않습니다. 이전 메모리 상한이 남으면 여러 호출을 동시에 처리하다 컨테이너가 강제 종료(OOMKilled)될 수 있습니다.
+
+여러 릴리스를 건너뛰어 업그레이드할 때는 그사이 각 릴리스의 [변경 기록](../CHANGELOG.md)을 먼저 읽습니다. 없어진 도구와 바뀐 기본값이 릴리스마다 변경 기록에 적혀 있습니다. 차트가 만드는 에이전트나 저장소의 예제 매니페스트를 그대로 쓰지 않고 에이전트의 도구 목록을 직접 관리한다면, 없어진 도구가 목록에 남아 있지 않은지 확인합니다.
 
 ## kagent 연동
 
@@ -262,7 +282,7 @@ kubectl apply -f $BASE/0.x/ratatosk-agent.yaml
 
 ### kagent 1.x
 
-**Harness 사전 확인**: kagent 1.x는 모든 Agent를 Harness(런타임, Agent Substrate WorkerPool, 스냅샷 위치) 위에서 실행하지만, kagent를 설치해도 기본 Harness가 자동으로 생성되지 않습니다. 아래 명령으로 설치할 네임스페이스에 Harness가 있는지 먼저 확인합니다.
+**Harness 사전 확인**: kagent 1.x는 모든 Agent를 Harness 위에서 실행합니다. Harness는 런타임, Agent Substrate의 WorkerPool, 스냅샷 위치를 하나로 묶은 구성입니다. kagent를 설치한 방법에 따라 클러스터에 Harness가 이미 있을 수도 있고 없을 수도 있으므로, 설치하려는 네임스페이스에 Harness가 있는지 먼저 확인합니다.
 
 ```bash
 kubectl get harnesses.api.kagent.dev -n kagent

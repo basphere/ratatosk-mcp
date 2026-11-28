@@ -11,7 +11,9 @@ kagent integration is ON ({{ if $v1 }}kagent 1.x API, api.kagent.dev/v1alpha3{{ 
 {{- if and $v1 (not .Values.kagent.harness) }}
 
   ! Agent "{{ .Values.kagent.agent.name }}" was NOT installed: kagent 1.x runs every Agent on a
-    Harness, and kagent.harness is empty. kagent creates no default Harness.
+    Harness, and kagent.harness is empty.
+    Depending on how kagent was installed, this namespace may or may not already
+    contain a Harness.
     List the ones in this namespace:
 
       kubectl get harnesses.api.kagent.dev -n {{ .Release.Namespace }}

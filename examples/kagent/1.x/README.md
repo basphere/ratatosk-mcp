@@ -9,9 +9,9 @@ instead; what the server and the agent do is in [`../README.md`](../README.md).
 ## Before you start: a Harness
 
 kagent 1.x runs every Agent on a **Harness**: which runtime executes it, the
-Agent Substrate WorkerPool it runs on, and where its snapshots are stored. A
-kagent install creates no Harness, and the example agent names one, so check
-first:
+Agent Substrate WorkerPool it runs on, and where its snapshots are stored.
+Depending on how kagent was installed, a Harness may or may not already exist
+in the cluster. The example agent names one, so check first:
 
 ```bash
 kubectl get harnesses.api.kagent.dev -n kagent
