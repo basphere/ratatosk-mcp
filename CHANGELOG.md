@@ -170,13 +170,17 @@ Helm chart `appVersion`; see `docs/` for the release procedure.
   lines in `check_stack` and `check_upgrade` briefings (including step `next`
   briefings) and in `get_release`, and omitted from route step lines and
   wherever `/v2` omits it (security changes without advisory ids, non-security
-  kinds, or servers not sending it). Changes marked `dependency` usually carry
-  `severity: null` on purpose because dependency grades are omitted. In
-  ratatosk.io data dated 2026-11-29, 13 of containerd v2.2.10's 24 security
-  changes were `dependency` (Go standard library advisories), 4
-  `this_project`, 2 `null`, and 5 lacked advisory ids. An agent auditing a
-  cluster on 1.2.0 could not tell which of the 24 applied. All 572
-  `dependency` security changes in that day's dataset had no grade.
+  kinds, or servers not sending it). In briefings, when backport releases are
+  folded into `also_in`, `advisory_owner` is computed from the `/v2` values
+  for the change and those releases: it is the shared value if they agree,
+  `mixed` if they differ, and `null` if all are `null`, preserving an
+  available value when one release has `null` and another has a value. Changes
+  marked `dependency` usually carry `severity: null` on purpose because
+  dependency grades are omitted. In ratatosk.io data dated 2026-11-29, 13 of
+  containerd v2.2.10's 24 security changes were `dependency` (Go standard
+  library advisories), 4 `this_project`, 2 `null`, and 5 lacked advisory ids.
+  An agent auditing a cluster on 1.2.0 could not tell which of the 24 applied.
+  All 572 `dependency` security changes in that day's dataset had no grade.
 
 ### Fixed
 

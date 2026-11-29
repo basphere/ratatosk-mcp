@@ -350,7 +350,12 @@ or `same_minor`.
 the same advisory can be fixed more than once in range. The change appears
 once, at the earliest release; a release on another branch is named in that
 change's `also_in`. A later release on the same branch that fixes the advisory
-again appears separately.
+again appears separately. For a change with `also_in`, `advisory_owner`
+combines the value for that change with the values for releases listed in
+`also_in`: if all values match, it uses that value; if they differ, it is
+`mixed`; and if all are `null`, it is `null`. It can therefore differ from the
+value returned by `get_release` for a single release; for example, that release
+can have `null` while the briefing has a value.
 
 **`note`**: in `check_stack`, the cases it reports are security changes whose advisory the
 running version's branch already fixed at or below the running version (unless a later release on the
