@@ -422,7 +422,11 @@ Each element of `components` takes these fields.
           "high": 2,
           "medium": 1,
           "low": 0,
-          "ungraded": 22
+          "ungraded": 22,
+          "ungraded_why": {
+            "dependency_owned": 12,
+            "no_grade_found": 10
+          }
         },
         "counts": {
           "breaking": 22,
@@ -729,7 +733,11 @@ build suffix on `from` is stripped when reading and recorded in
       "high": 2,
       "medium": 1,
       "low": 0,
-      "ungraded": 22
+      "ungraded": 22,
+      "ungraded_why": {
+        "dependency_owned": 12,
+        "no_grade_found": 10
+      }
     },
     "counts": {
       "breaking": 22,

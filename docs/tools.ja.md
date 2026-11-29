@@ -323,7 +323,11 @@ ratatosk-mcp が提供する 6 つのツールの詳細リファレンスです�
           "high": 2,
           "medium": 1,
           "low": 0,
-          "ungraded": 22
+          "ungraded": 22,
+          "ungraded_why": {
+            "dependency_owned": 12,
+            "no_grade_found": 10
+          }
         },
         "counts": {
           "breaking": 22,
@@ -613,7 +617,11 @@ ratatosk-mcp が提供する 6 つのツールの詳細リファレンスです�
       "high": 2,
       "medium": 1,
       "low": 0,
-      "ungraded": 22
+      "ungraded": 22,
+      "ungraded_why": {
+        "dependency_owned": 12,
+        "no_grade_found": 10
+      }
     },
     "counts": {
       "breaking": 22,
