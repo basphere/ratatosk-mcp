@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/basphere/ratatosk-mcp/internal/advisory"
 	"github.com/basphere/ratatosk-mcp/internal/release"
 	"github.com/basphere/ratatosk-mcp/internal/version"
 )
@@ -85,6 +86,19 @@ func ownerOf(c release.Change) json.RawMessage {
 		return nil
 	}
 	return c.AdvisoryOwner
+}
+
+// ownerForCount is c's advisory_owner as the advisory count takes it (see
+// [advisory.UngradedWhy]): only "dependency" says the grade is left out on
+// purpose.
+func ownerForCount(c release.Change) advisory.Owner {
+	switch string(ownerOf(c)) {
+	case "":
+		return advisory.OwnerNotSent
+	case `"dependency"`:
+		return advisory.OwnerDependency
+	}
+	return advisory.OwnerOther
 }
 
 // ownerWords are the values of advisory_owner besides null that /v2 sends.

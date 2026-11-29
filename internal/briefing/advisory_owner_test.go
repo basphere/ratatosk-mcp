@@ -18,6 +18,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/basphere/ratatosk-mcp/internal/advisory"
 	"github.com/basphere/ratatosk-mcp/internal/release"
 	"github.com/basphere/ratatosk-mcp/internal/upstream/upstreamtest"
 )
@@ -132,7 +133,9 @@ func TestBriefingCarriesAdvisoryOwnerAsV2SendsIt(t *testing.T) {
 // advisory_owner moves nothing else: on the recorded ranges, with an owner on
 // every security change, the briefing — entries, also_in, folding, settled
 // and excluded_on_branch, changes_omitted, distinct_advisories — is the one
-// built without, the owner aside.
+// built without, the owner and the split of the ungraded advisories it makes
+// (summary.distinct_advisories.ungraded_why) aside. The split adds up to
+// ungraded, and is not there without an owner.
 func TestAdvisoryOwnerMovesNothingElse(t *testing.T) {
 	owners := []string{`"this_project"`, `"dependency"`, `"mixed"`, `null`}
 	for _, r := range loadRanges(t) {
@@ -168,6 +171,14 @@ func TestAdvisoryOwnerMovesNothingElse(t *testing.T) {
 					}
 					owned.ChangesMore[i].AdvisoryOwner = nil
 				}
+				why := owned.Summary.DistinctAdvisories.UngradedWhy
+				if got, want := why.DependencyOwned+why.NoGradeFound, owned.Summary.DistinctAdvisories.Ungraded; got != want {
+					t.Errorf("%s %s caps %d: ungraded_why adds up to %d, ungraded is %d", r.name, m.name, caps, got, want)
+				}
+				if plain.Summary.DistinctAdvisories.UngradedWhy != (advisory.UngradedWhy{}) {
+					t.Errorf("%s %s caps %d: ungraded_why without an owner: %+v", r.name, m.name, caps, plain.Summary.DistinctAdvisories.UngradedWhy)
+				}
+				owned.Summary.DistinctAdvisories.UngradedWhy = advisory.UngradedWhy{}
 				if n > 0 && carried == 0 {
 					t.Errorf("%s %s caps %d: no entry carries the owner given to %d changes", r.name, m.name, caps, n)
 				}
@@ -289,7 +300,7 @@ func TestBackportEntryPutsItsOwnersTogether(t *testing.T) {
 	}
 
 	// The same releases with no owner anywhere build the same briefing, the
-	// owner aside.
+	// owner and the split it makes of the ungraded advisories aside.
 	plainDocs := make([]*release.Doc, len(docs))
 	for i, d := range docs {
 		dd := *d
@@ -310,6 +321,7 @@ func TestBackportEntryPutsItsOwnersTogether(t *testing.T) {
 		for i := range owned.ChangesMore {
 			owned.ChangesMore[i].AdvisoryOwner = nil
 		}
+		owned.Summary.DistinctAdvisories.UngradedWhy = advisory.UngradedWhy{}
 		if plainSettled != ownedSettled || !reflect.DeepEqual(plain, owned) {
 			t.Errorf("caps %d: the briefing moved with advisory_owner", caps)
 		}
