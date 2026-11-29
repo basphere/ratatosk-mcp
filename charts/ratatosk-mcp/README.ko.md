@@ -28,7 +28,7 @@ helm install ratatosk-mcp ./charts/ratatosk-mcp
 | `metricsPort` | `0` (= 꺼짐) | `MCP_METRICS_ADDR` 설정값으로, 이 컨테이너 포트의 `GET /metrics`에서 요청 수 등 지표를 제공. Service에는 추가하지 않으므로 파드에서 수집. [지표](../../docs/install.ko.md#지표) 참고 |
 | `service.port` | `8080` | Service 및 MCP 엔드포인트 포트 |
 | `service.type` | `ClusterIP` | Service 유형 |
-| `resources` | requests: CPU 10m, 메모리 16Mi; limits: CPU 100m, 메모리 512Mi | 메모리 설정에 따라 동시에 처리할 수 있는 무거운 호출 수가 달라지고, CPU 설정에 따라 처리 속도가 달라집니다. [메모리와 동시 처리](../../docs/install.ko.md#메모리와-동시-처리)를 참조합니다 |
+| `resources` | requests: CPU 10m, 메모리 16Mi; limits: CPU 100m, 메모리 512Mi | 메모리 상한에 따라 부하가 큰 호출을 동시에 처리할 수 있는 수가 달라지고, CPU 설정에 따라 처리 속도가 달라집니다. [메모리와 동시 처리](../../docs/install.ko.md#메모리와-동시-처리)를 참고합니다 |
 | `nodeSelector` / `tolerations` / `affinity` | `{}` / `[]` / `{}` | 파드 스케줄링 제어 설정 |
 | `clusterDomain` | `cluster.local` | kagent `RemoteMCPServer`에 등록할 Service 전체 도메인 이름의 클러스터 DNS 도메인 |
 | `kagent.enabled` | `false` | kagent 연동 리소스 함께 설치(아래 절 참고) |
@@ -46,12 +46,12 @@ helm install ratatosk-mcp ./charts/ratatosk-mcp
 # kagent 0.x
 helm install ratatosk-mcp ./charts/ratatosk-mcp \
   --namespace kagent --set kagent.enabled=true
-# kagent 1.x: 에이전트를 돌릴 Harness 이름을 지정
+# kagent 1.x: 에이전트를 실행할 Harness 이름을 지정
 helm install ratatosk-mcp ./charts/ratatosk-mcp \
   --namespace kagent --set kagent.enabled=true --set kagent.harness=<이름>
 ```
 
-차트는 `RemoteMCPServer`와 미리 구성한 `ratatosk-agent`를 함께 설치합니다. kagent는 서버의 도구를 자동으로 모두 찾아냅니다. 에이전트에는 kagent 내장 읽기 전용 클러스터 도구인 `k8s_get_resources`와 `k8s_get_resource_yaml`도 연결되어 있어, 실행 중인 버전을 확인할 수 있습니다. 이 도구를 사용하지 않으려면 `kagent.agent.k8sTools=false`로 설정합니다. kagent CRD가 설치된 클러스터에서만 이 연동을 켭니다.
+차트는 `RemoteMCPServer`와 미리 구성한 `ratatosk-agent`를 함께 설치합니다. kagent는 서버의 도구를 자동으로 모두 감지합니다. 에이전트에는 kagent 내장 읽기 전용 클러스터 도구인 `k8s_get_resources`와 `k8s_get_resource_yaml`도 연결되어 있어, 실행 중인 버전을 스스로 확인할 수 있습니다. 이 도구를 사용하지 않으려면 `kagent.agent.k8sTools=false`로 설정합니다. kagent CRD가 설치된 클러스터에서만 이 연동을 활성화합니다.
 
 차트는 클러스터가 제공하는 kagent API 버전을 감지해 kagent 1.x API(`api.kagent.dev/v1alpha3`)가 있으면 1.x 규격으로, 없으면 kagent 0.x(`kagent.dev/v1alpha2`) 규격으로 리소스를 생성합니다. 클러스터에 연결하지 않는 `helm template` 명령으로 1.x 규격 매니페스트를 렌더링할 때는 `--api-versions api.kagent.dev/v1alpha3` 플래그를 함께 전달합니다. kagent 1.x가 정식 출시되면 kagent 0.x 지원은 제거합니다.
 
@@ -59,9 +59,9 @@ kagent 1.x 환경에서는 아래 세 가지를 확인합니다.
 
 - 모든 Agent는 Harness 위에서 실행됩니다. `kagent.harness`에 해당 네임스페이스의 Harness를 지정하기 전까지 차트는 서버와 `RemoteMCPServer`만 설치하고 에이전트는 건너뜁니다. 에이전트를 추가하는 방법은 설치 완료 안내(NOTES)에 출력됩니다.
 - kagent 1.x 에이전트는 짧은 Service 이름을 해석하지 못하므로 `RemoteMCPServer` URL에는 Service 전체 도메인 이름(`<service>.<namespace>.svc.<clusterDomain>`)이 들어갑니다. 클러스터 도메인이 `cluster.local`이 아니면 `clusterDomain` 값을 변경합니다.
-- 에이전트의 클러스터 접근은 읽기 전용으로 제한합니다. kagent 런타임에서는 위 도구 목록이 적용되지만, Claude Harness는 kagent 도구 서버의 도구를 쓰기 도구까지 모두 노출합니다. kagent 런타임 Harness를 사용하거나 도구 서버를 읽기 전용으로 구성합니다. [설치 안내](../../docs/install.ko.md#kagent-1x)를 참조합니다.
+- 에이전트의 클러스터 접근은 읽기 전용으로 제한합니다. kagent 런타임에서는 위 도구 목록이 적용되지만, Claude Harness는 kagent 도구 서버의 도구를 쓰기 도구까지 모두 노출합니다. kagent 런타임 Harness를 사용하거나 도구 서버를 읽기 전용으로 구성합니다. 자세한 내용은 [설치 가이드](../../docs/install.ko.md#kagent-1x)를 참고합니다.
 
-Helm을 사용하지 않고 설치하는 방법은 [`examples/kagent/`](../../examples/kagent/README.ko.md)를 참조합니다.
+Helm을 사용하지 않고 설치하는 방법은 [`examples/kagent/`](../../examples/kagent/README.ko.md)를 참고합니다.
 
 ## 업그레이드
 
@@ -69,4 +69,4 @@ Helm을 사용하지 않고 설치하는 방법은 [`examples/kagent/`](../../ex
 helm upgrade ratatosk-mcp ./charts/ratatosk-mcp
 ```
 
-설정값 옵션 없이 업그레이드하면 직전 설치나 업그레이드 때 지정한 설정값은 이어지고, 나머지 값에는 새 차트의 기본값이 적용됩니다. 업그레이드하면서 설정값을 바꾸려면 `--reset-then-reuse-values`를 사용합니다(Helm 3.14 이상). 차트 버전이 달라질 때는 `--reuse-values`를 사용하지 않습니다. 새 차트의 기본값이 적용되지 않기 때문입니다. `image.tag`로 고정하지 않았다면 컨테이너 이미지는 차트의 `appVersion`을 따릅니다. 클론을 릴리스 태그로 옮기는 방법과 나머지 업그레이드 설명은 [설치 안내](../../docs/install.ko.md#업그레이드)의 "업그레이드" 절을 참고합니다.
+설정값 옵션 없이 업그레이드하면 직전 설치나 업그레이드에서 지정한 설정값이 유지되고, 나머지 항목에는 새 차트의 기본값이 적용됩니다. 업그레이드하면서 설정값을 바꾸려면 `--reset-then-reuse-values`를 사용합니다(Helm 3.14 이상). 차트 버전이 달라질 때는 `--reuse-values`를 사용하지 않습니다. 새 차트의 기본값이 적용되지 않기 때문입니다. `image.tag`로 고정하지 않았다면 컨테이너 이미지는 차트의 `appVersion`을 따릅니다. 클론을 릴리스 태그로 전환하는 방법과 나머지 업그레이드 설명은 [설치 가이드](../../docs/install.ko.md#업그레이드)의 "업그레이드" 절을 참고합니다.

@@ -53,15 +53,15 @@ A **release** is what the website shows for one version:
 
 A change has one of seven **kinds**:
 
-| `kind` | A change that… |
+| `kind` | Description |
 |---|---|
-| `security` | fixes a security problem |
-| `breaking` | changes existing configuration or behavior on upgrade; you may need to adapt |
-| `deprecations` | still works but is announced to go away |
-| `important_fixes` | fixes a defect you keep if you do not upgrade |
-| `enhancements` | adds a feature or improves one |
-| `dependency_updates` | bumps a dependency the notes tie to security |
-| `other` | fits none of the above |
+| `security` | Fixes a security vulnerability or security issue |
+| `breaking` | Changes existing configuration or behavior on upgrade; you may need to adapt |
+| `deprecations` | Still works, but is scheduled for removal |
+| `important_fixes` | Fixes a defect that remains until you upgrade |
+| `enhancements` | Adds a feature or improves an existing one |
+| `dependency_updates` | Bumps a dependency that the release notes tie to security |
+| `other` | Fits none of the above |
 
 Each change carries only the attributes its kind uses:
 
@@ -73,7 +73,7 @@ Each change carries only the attributes its kind uses:
 | `also_required` | `string` or `null` | `security` | What to do beyond upgrading |
 | `action_required` | `string` or `null` | `breaking` | What to do when upgrading |
 | `no_downgrade` | `object` or `null` | all but `dependency_updates` | Whether rolling back is impossible (`null` if not) |
-| `removed_in` | `object` or `null` | `deprecations` | When it goes away |
+| `removed_in` | `object` or `null` | `deprecations` | Version in which the deprecated feature or setting is removed |
 | `to_use` | `string` or `null` | `enhancements` | What it takes to use the feature |
 | `security_unclear` | `boolean` | all | `true` when two checks disagreed on whether this is a security fix and the sources do not settle it; the change stays in the kind first chosen |
 | `silent_failure` | `boolean` | all | `true` when the defect fails without an error |
@@ -367,10 +367,10 @@ security changes it left out are in `excluded_on_branch` only.
 ## check_stack
 
 Takes the component versions you run and returns, per component, what the
-upgrade path brings. The comparison happens inside the server process: for
+upgrade path changes. The comparison runs inside the server process: for
 each component the server asks for the project's release list and its newest
-releases (requests that name the project, never your version) and cuts the range
-locally. Self-hosted, your versions never leave your infrastructure.
+releases (requests that name the project, never your version) and computes the
+range locally. When self-hosted, your versions never leave your infrastructure.
 
 ### Parameters
 

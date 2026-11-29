@@ -33,10 +33,10 @@ own SDK agent.
 All four modes serve the same public data through the same six tools, and no
 mode needs an account or an API key. Three things differ:
 
-- **How far the versions you pass to `check_stack` travel.** Self-hosted,
-  the comparison finishes inside your own process, so the versions never
-  leave your infrastructure. Hosted, they pass through server memory but are
-  written to no log.
+- **How far the versions you pass to `check_stack` travel.** When self-hosted,
+  the comparison finishes inside your self-hosted MCP server process, so the
+  versions never leave your infrastructure. Hosted, they pass through server
+  memory but are written to no log.
 - **Which request limits apply.** Hosted gives each caller 60 requests
   a minute, and every hosted caller shares the server's upstream allowance;
   self-hosted gets its own IP's 1200 upstream requests a minute.
@@ -139,9 +139,9 @@ ratatosk: https://ratatosk.io/mcp (HTTP) - ✔ Connected
   (`/docs/mcp`).
 - **Fair use**: the hosted endpoint allows **60 requests per minute per
   caller**, counted per caller address rather than pooled, so one busy caller
-  cannot starve the rest. Every MCP message counts: a client spends two or
-  three connecting (`initialize`, `notifications/initialized`, `tools/list`),
-  then one per tool call. Exceeding it returns `429` with `Retry-After`.
+  cannot starve the rest. Every MCP message counts: a client uses two or
+  three requests when connecting (`initialize`, `notifications/initialized`,
+  `tools/list`), then one per tool call. Exceeding it returns `429` with `Retry-After`.
   Upstream, one tool call can be many API requests (`check_stack` reads every
   recent release of each component's project); that cost is the server's, not
   part of your 60. Calling `/v2` directly instead gives you 1200
@@ -177,7 +177,7 @@ One boundary lies outside Ratatosk's control: ratatosk.io sits behind
 Cloudflare, which terminates TLS, so request contents (including the versions
 in a hosted `check_stack` call) pass through Cloudflare in transit and follow
 its policy. If that boundary does not meet your requirements, self-host: the
-versions you pass to `check_stack` then never leave your process.
+versions you pass to `check_stack` then never leave your infrastructure.
 
 ## Local (stdio)
 

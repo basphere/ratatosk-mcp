@@ -29,5 +29,5 @@ RemoteMCPServer の URL は Service の完全な名前
 
 kagent UI に `ratatosk-agent` が現れます。エージェントは kagent 内蔵の
 読み取り専用クラスタツール（`kagent-tool-server` の `k8s_get_resources`、
-`k8s_get_resource_yaml` — 既定の kagent インストールに含まれます）で稼働中の
+`k8s_get_resource_yaml`。既定の kagent インストールに含まれます）で稼働中の
 バージョンを自力で見つけます。

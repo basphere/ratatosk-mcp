@@ -59,7 +59,7 @@ namespace as the Agent. If kagent lives elsewhere, change `namespace:` in all
 three files and the namespace inside the RemoteMCPServer URL.
 
 The RemoteMCPServer URL is the full Service name,
-`ratatosk-mcp.kagent.svc.cluster.local`, on purpose: kagent 1.x agents run in a
+`ratatosk-mcp.kagent.svc.cluster.local`, by design: kagent 1.x agents run in a
 sandbox that resolves only the hostnames its egress policy names, so a short
 name such as `ratatosk-mcp` never resolves there. If your cluster's DNS domain
 is not `cluster.local`, edit it.
