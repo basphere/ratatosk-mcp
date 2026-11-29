@@ -72,6 +72,12 @@ type Change struct {
 	Workaround      *Attr             `json:"workaround"`
 	RegressionSince *Attr             `json:"regression_since"`
 	Later           []json.RawMessage `json:"later"`
+	// AdvisoryOwner is whose advisory a security change cites (1.3.0): /v2
+	// sends it on a security change with advisory ids only — "this_project",
+	// "dependency", "mixed", or null when not known — and leaves it out on
+	// the others and on a server from before it. Kept as received, so absent
+	// (nil) and null ("null") stay apart.
+	AdvisoryOwner json.RawMessage `json:"advisory_owner"`
 }
 
 // Doc is GET /v2/releases/{project}/{version}. Raw keeps the document as

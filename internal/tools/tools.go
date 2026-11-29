@@ -47,6 +47,17 @@ func laterNote(who string) string {
 		"mean the release has no known defect."
 }
 
+// ownerNote says what advisory_owner is (1.3.0), in get_release — which passes
+// /v2's field on — and in check_stack, whose briefing carries it on changes and
+// changes_more (check_upgrade's description points there). Why the severity
+// clause: the worker grades a security change only from the project's own
+// advisory, so a dependency's advisory leaves severity null on purpose, and
+// "null when no grade was found" alone reads as "not checked" (independent
+// review of the plan, 2026-11-28; in ratatosk.io's data of 2026-11-29, none of
+// the 572 security changes whose advisories a dependency owns had a grade).
+const ownerNote = "advisory_owner, on a security change with an advisory id: this_project, dependency (severity is " +
+	"then null on purpose: the grade belongs to the dependency, not this project), mixed, or null when not known."
+
 // handlers are the tool handlers, with the client they read /v2 through.
 type handlers struct {
 	api *upstream.Client

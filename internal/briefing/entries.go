@@ -21,6 +21,7 @@ type Change struct {
 	// grade was found in what was read — absent and null mean different things.
 	Severity        json.RawMessage   `json:"severity,omitempty"`
 	Advisories      []string          `json:"advisories,omitempty"`
+	AdvisoryOwner   json.RawMessage   `json:"advisory_owner,omitempty"` // see ownerOf
 	Affects         *release.Attr     `json:"affects,omitempty"`
 	ActionRequired  string            `json:"action_required,omitempty"`
 	AlsoRequired    string            `json:"also_required,omitempty"`
@@ -44,7 +45,7 @@ func newBriefChange(ver string, c release.Change, key string) Change {
 		ActionRequired: strOf(c.ActionRequired), AlsoRequired: strOf(c.AlsoRequired),
 		NoDowngrade: attrOf(c.NoDowngrade), RemovedIn: attrOf(c.RemovedIn),
 		SecurityUnclear: c.SecurityUnclear, SilentFailure: c.SilentFailure,
-		Later: c.Later, advKey: key,
+		Later: c.Later, advKey: key, AdvisoryOwner: ownerOf(c),
 	}
 	if rs := attrOf(c.RegressionSince); rs != nil {
 		rr := *rs
@@ -65,6 +66,27 @@ func newBriefChange(ver string, c release.Change, key string) Change {
 	return bc
 }
 
+// ownerOf is a briefing's advisory_owner for change c (1.3.0): /v2's value as
+// it came, on a security change, and nothing when /v2 sent none. /v2 sends it
+// on a security change with advisory ids only — "this_project",
+// "dependency", "mixed", or null when the owner is not known — so a briefing
+// leaves it out where /v2 does: on a security change citing no advisory id,
+// and on every change from a server older than the field. It is never made up
+// or changed here; an entry that stands for backports (also_in) carries the
+// value of the change it was built from, as it carries that change's title.
+//
+// Why (the owner, 2026-11-28): containerd v2.2.10 has 24 security changes, 15
+// of them Go standard library fixes, and a field agent could not tell from the
+// cluster which of them reach it — its report's "could not verify" filled up
+// with them (docs/eval/mcp-field-review-2026-11-29/plan.md in the ratatosk app
+// repository).
+func ownerOf(c release.Change) json.RawMessage {
+	if c.Kind != "security" || len(c.AdvisoryOwner) == 0 {
+		return nil
+	}
+	return c.AdvisoryOwner
+}
+
 // MoreLine is one entry of changes_more (1.2.0): a change that did not fit in
 // changes, in one line. Severity is present on security lines only, null there
 // when no grade was found, as in changes. ActionRequired, AlsoRequired and
@@ -81,6 +103,7 @@ type MoreLine struct {
 	Kind           string          `json:"kind"`
 	Title          string          `json:"title"`
 	Severity       json.RawMessage `json:"severity,omitempty"`
+	AdvisoryOwner  json.RawMessage `json:"advisory_owner,omitempty"` // 1.3.0, as in changes (see ownerOf)
 	Affects        *lineAttr       `json:"affects,omitempty"`
 	ActionRequired bool            `json:"action_required,omitempty"`
 	AlsoRequired   bool            `json:"also_required,omitempty"`
@@ -102,7 +125,7 @@ type lineAttr struct {
 
 func lineOf(c Change) MoreLine {
 	said := func(a *release.Attr) bool { return a != nil && (a.Status == "stated" || a.Status == "inferred") }
-	l := MoreLine{Version: c.Version, ID: c.ID, Kind: c.Kind, Title: c.Title, Severity: c.Severity, AlsoIn: c.AlsoIn,
+	l := MoreLine{Version: c.Version, ID: c.ID, Kind: c.Kind, Title: c.Title, Severity: c.Severity, AdvisoryOwner: c.AdvisoryOwner, AlsoIn: c.AlsoIn,
 		ActionRequired: c.ActionRequired != "", AlsoRequired: c.AlsoRequired != "", NoDowngrade: said(c.NoDowngrade)}
 	if c.Affects != nil {
 		l.Affects = &lineAttr{Text: c.Affects.Text, Status: c.Affects.Status}

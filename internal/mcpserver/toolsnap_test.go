@@ -51,7 +51,7 @@ var retired = map[string][]string{
 // arguments — one phrase of check_stack's was read the wrong way by 7 of 8
 // agent runs (2026-11-20) — so a change to one is declared here, not slipped
 // in.
-var reworded = map[string]bool{"check_stack": true, "check_upgrade": true, "search": true}
+var reworded = map[string]bool{"check_stack": true, "check_upgrade": true, "get_release": true, "search": true}
 
 // stripDescriptions drops every "description" key, so two schemas compare by
 // shape: names, types, required and the rest.

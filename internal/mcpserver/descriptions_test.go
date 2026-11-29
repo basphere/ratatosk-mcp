@@ -60,6 +60,25 @@ func TestDescriptionsSayWhatSeverityNullMeans(t *testing.T) {
 	}
 }
 
+// advisory_owner (1.3.0) is described where it reaches an agent: get_release
+// passes /v2's field on, and check_stack's briefing carries it (check_upgrade
+// points there). Its dependency value says why severity is null — "no grade
+// was found" alone reads as not checked (independent review of the plan,
+// 2026-11-28).
+func TestDescriptionsSayWhatAdvisoryOwnerIs(t *testing.T) {
+	d := toolDescriptions(t)
+	for _, name := range []string{"get_release", "check_stack"} {
+		for _, want := range []string{"advisory_owner", "this_project", "dependency (severity is then null on purpose", "mixed", "null when not known"} {
+			if !strings.Contains(d[name], want) {
+				t.Errorf("%s description does not say %q", name, want)
+			}
+		}
+	}
+	if !strings.Contains(d["check_upgrade"], "the fields are described there") {
+		t.Error("check_upgrade no longer points to check_stack for the fields of a briefing")
+	}
+}
+
 // The text an agent reads says what a release line is, and where to read
 // evidence, which a briefing does not carry.
 // (1.2.0; measured answers of 2026-11-19 and 11-20 — docs/design/mcp-answer-shape.md

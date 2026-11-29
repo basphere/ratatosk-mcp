@@ -49,7 +49,7 @@ func checkStackDef() *mcp.Tool {
 			"no_downgrade means rolling back after the upgrade is not possible; removed_in is when a deprecation " +
 			"becomes a removal; security_unclear means two separate checks disagreed on whether the change is a " +
 			"security fix and the sources do not settle it (it stays in the kind first chosen); severity is the grade " +
-			"the project's own advisory states, null when no grade was found in what was read. changes holds up to " +
+			"the project's own advisory states, null when no grade was found in what was read. " + ownerNote + " changes holds up to " +
 			"20 security (most severe first), 20 breaking, 10 deprecations and 10 important_fixes with their body " +
 			"(inside a kind, the ones that say what to do first); changes_omitted counts per kind what is not in " +
 			"changes (left out on your branch, in excluded_on_branch, and backports folded into an entry's also_in " +
