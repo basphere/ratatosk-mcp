@@ -237,6 +237,5 @@ func (h *handlers) checkStackTool(ctx context.Context, req *mcp.CallToolRequest,
 		res, err := jsonResult(out)
 		return res, nil, err
 	}
-	out["hint"] = briefing.Hint(kindSet)
-	return h.stackAnswer(out, run, args)
+	return h.stackAnswer(out, run, args) // it adds hint
 }

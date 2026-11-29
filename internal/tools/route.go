@@ -205,17 +205,26 @@ func (h *handlers) upgradeAnswer(out map[string]any, args checkUpgradeArgs, b *b
 }
 
 // stackAnswer answers check_stack when detail is not "full". out is the
-// answer's fields as check_stack builds them, run the call's components.
+// answer's fields as check_stack builds them, run the call's components; hint
+// is added here, once it is known which components are answered as briefings.
 //
 // Each component is answered by the same rule as check_upgrade's range. A
 // step's next is check_stack, never check_upgrade: check_upgrade sends the
 // versions upstream, which check_stack exists not to do.
 func (h *handlers) stackAnswer(out map[string]any, run *stackRun, args checkStackArgs) (*mcp.CallToolResult, any, error) {
 	if strings.TrimSpace(args.Detail) != "" {
+		var briefed []*componentReport
+		for i := range run.reports {
+			if run.reports[i].Summary != nil {
+				briefed = append(briefed, &run.reports[i])
+			}
+		}
+		out["hint"] = stackAnswerHint(run.kinds, briefed, len(run.cannot) > 0)
 		return textResult(orderedObject(nil, out, stackOrder))
 	}
 	comps := make([]json.RawMessage, len(run.reports))
-	routes, briefs := 0, 0
+	routes := 0
+	var briefed []*componentReport
 	for i := range run.reports {
 		rep := &run.reports[i]
 		raw, _ := json.Marshal(rep)
@@ -234,17 +243,18 @@ func (h *handlers) stackAnswer(out map[string]any, run *stackRun, args checkStac
 			} else {
 				fields, _ := readObject(raw)
 				raw = writeObject(slices.Insert(fields, 1, answerField("answer_kind", "briefing")))
-				briefs++
+				briefed = append(briefed, rep)
 			}
 		}
 		comps[i] = raw
 	}
+	out["hint"] = stackAnswerHint(run.kinds, briefed, len(run.cannot) > 0)
 	if routes == 0 {
 		return textResult(orderedObject(briefingFront(), out, stackOrder))
 	}
 	route := []objField{answerField("answer_kind", "route"), answerField("report_ready", false),
 		answerField("read_first", readFirst+readFirstStack)}
-	if briefs > 0 {
+	if len(briefed) > 0 {
 		route = append(route, answerField("hint", out["hint"]))
 	}
 	route = append(route, answerField("server_version", out["server_version"]), answerField("privacy", out["privacy"]),
@@ -253,4 +263,21 @@ func (h *handlers) stackAnswer(out map[string]any, run *stackRun, args checkStac
 		route = append(route, answerField("could_not_check", v))
 	}
 	return textResult(writeObject(route))
+}
+
+// stackAnswerHint is the hint of a check_stack answer whose components
+// answered as briefings are reps: the full hint when one of them has a change
+// to show, the short one when none has (briefing.AnswerHint). Only those
+// components decide it, because they are what the hint is for: a component
+// answered as a route is read by read_first, and its lists are steps, not
+// changes and changes_more. could_not_check is the whole answer's.
+func stackAnswerHint(kinds map[string]bool, reps []*componentReport, couldNotCheck bool) string {
+	bs := []*briefing.Briefing{}
+	o := briefing.Outside{CouldNotCheck: couldNotCheck}
+	for _, rep := range reps {
+		bs = append(bs, &rep.Briefing)
+		o.Later = o.Later || len(rep.LaterForRunning) > 0
+		o.Gaps = o.Gaps || len(rep.Gaps) > 0
+	}
+	return briefing.AnswerHint(kinds, bs, o)
 }
