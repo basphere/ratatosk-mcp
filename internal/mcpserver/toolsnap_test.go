@@ -15,8 +15,9 @@ package mcpserver
 //
 // What may differ from the snapshot: the arguments listed in addedSince, the
 // arguments listed in retired, the description of a tool named in reworded,
-// and the descriptions of arguments. The three lists are emptied when the
-// snapshot is replaced.
+// and the descriptions of arguments. addedSince and reworded are emptied when
+// the snapshot is replaced; retired is kept, because the server has to go on
+// ignoring those arguments for the clients that still send them.
 
 import (
 	"context"
@@ -35,11 +36,13 @@ import (
 
 // addedSince are the arguments added after the snapshot's release, by tool;
 // "components" names the keys of one check_stack component.
-var addedSince = map[string][]string{"check_stack": {"same_minor"}, "search": {"limit"}}
+var addedSince = map[string][]string{}
 
-// retired are the arguments taken out of the listing after the snapshot's
-// release, by tool: a call that sends one is still answered, as the same call
-// without it (tools.RetiredArguments; TestRetiredArgumentsAreAcceptedAndIgnored).
+// retired are the arguments taken out of the listing since 1.0.0, by tool: a
+// call that sends one is still answered, as the same call without it
+// (tools.RetiredArguments; TestRetiredArgumentsAreAcceptedAndIgnored). The
+// list outlives the snapshot that last listed them: it is what holds the
+// server to ignoring them, and a snapshot without them takes nothing from it.
 // lang left every tool in 1.3.0 — the answers are English alone (the owner,
 // 2026-11-23).
 var retired = map[string][]string{
@@ -51,7 +54,7 @@ var retired = map[string][]string{
 // arguments — one phrase of check_stack's was read the wrong way by 7 of 8
 // agent runs (2026-11-20) — so a change to one is declared here, not slipped
 // in.
-var reworded = map[string]bool{"check_stack": true, "check_upgrade": true, "get_release": true, "search": true}
+var reworded = map[string]bool{}
 
 // stripDescriptions drops every "description" key, so two schemas compare by
 // shape: names, types, required and the rest.
