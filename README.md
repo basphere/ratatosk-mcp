@@ -74,7 +74,7 @@ One entry from a real `check_stack` briefing (`detail: "brief"` or a route's
 `next`; calling `check_stack` without `detail` lists titles only when the range
 has two or more steps, while a one-step range returns a briefing with bodies),
 as the agent receives it (etcd v3.5.30 → v3.6.13, measured on 2026-11-03
-against a `/v2` preview, body shortened).
+against a `/v2` preview, body omitted).
 
 ```json
 {
