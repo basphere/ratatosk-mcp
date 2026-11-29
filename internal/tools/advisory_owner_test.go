@@ -2,7 +2,8 @@ package tools
 
 // advisory_owner (1.3.0) through the tools: a briefing — check_stack and
 // check_upgrade with detail:"brief", and a step's next — carries /v2's value on
-// changes and changes_more, null included, and nothing where /v2 sends none (a
+// changes and changes_more, null included (an entry with also_in: its changes'
+// values put together, briefing.foldOwners), and nothing where /v2 sends none (a
 // server from before the field); a route's steps do not carry it (the owner,
 // 2026-11-28: widening a route's lines waits for a measurement); get_release
 // passes it on as /v2 sent it, whole or in part.
@@ -82,12 +83,13 @@ func TestBriefingsCarryAdvisoryOwnerAndRoutesDoNot(t *testing.T) {
 	}
 
 	// check_upgrade v3.5.30 → v3.6.8: GHSA-aaaa's entry (v3.5.31, also_in
-	// v3.6.7) carries v3.5.31's value; the folded sibling its own on its line;
+	// v3.6.7) carries v3.5.31's and v3.6.7's values put together, "dependency"
+	// and "this_project" → "mixed"; the folded sibling its own on its line;
 	// GHSA-bbbb is excluded on the branch; the breaking change has none.
 	up := call(upgradeCall(checkUpgradeArgs{Project: "etcd", From: "v3.5.30", Detail: "brief"}))
 	var ua map[string]json.RawMessage
 	json.Unmarshal([]byte(up), &ua)
-	if got := owners(t, ua["changes"]); got["etcd@v3.5.31#a"] != `"dependency"` || got["etcd@v3.6.7#k"] != "absent" {
+	if got := owners(t, ua["changes"]); got["etcd@v3.5.31#a"] != `"mixed"` || got["etcd@v3.6.7#k"] != "absent" {
 		t.Errorf("check_upgrade changes: %v", got)
 	}
 	if got := owners(t, ua["changes_more"]); got["etcd@v3.5.31#a2"] != `"mixed"` {
@@ -103,7 +105,7 @@ func TestBriefingsCarryAdvisoryOwnerAndRoutesDoNot(t *testing.T) {
 	if len(sa.Components) != 2 {
 		t.Fatalf("components: %s", st)
 	}
-	if got := owners(t, sa.Components[0]["changes"]); got["etcd@v3.5.31#a"] != `"dependency"` {
+	if got := owners(t, sa.Components[0]["changes"]); got["etcd@v3.5.31#a"] != `"mixed"` {
 		t.Errorf("check_stack v3.5.30 changes: %v", got)
 	}
 	if got := owners(t, sa.Components[0]["changes_more"]); got["etcd@v3.5.31#a2"] != `"mixed"` {

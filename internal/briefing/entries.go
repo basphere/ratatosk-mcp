@@ -72,8 +72,8 @@ func newBriefChange(ver string, c release.Change, key string) Change {
 // "dependency", "mixed", or null when the owner is not known — so a briefing
 // leaves it out where /v2 does: on a security change citing no advisory id,
 // and on every change from a server older than the field. It is never made up
-// or changed here; an entry that stands for backports (also_in) carries the
-// value of the change it was built from, as it carries that change's title.
+// here; an entry that stands for backports (also_in) carries the values of the
+// change it was built from and of those backports put together (foldOwners).
 //
 // Why (the owner, 2026-11-28): containerd v2.2.10 has 24 security changes, 15
 // of them Go standard library fixes, and a field agent could not tell from the
@@ -85,6 +85,61 @@ func ownerOf(c release.Change) json.RawMessage {
 		return nil
 	}
 	return c.AdvisoryOwner
+}
+
+// ownerWords are the values of advisory_owner besides null that /v2 sends.
+var ownerWords = []string{"this_project", "dependency", "mixed"}
+
+// foldOwners is the advisory_owner of an entry whose also_in names backports:
+// rep is the value of the change the entry was built from, backports those of
+// the backports (ownerOf; one that sent none is not in the list). The values
+// found are put together: one value is that value, two different ones are
+// "mixed", only null is null (not known — so null gives way to a value another
+// release has), and no value at all leaves the field out, as each change did.
+// The changes of one release folded under the entry are not read here: each
+// has its own line in changes_more with its own value. The counts and the
+// folding do not move with it.
+//
+// A word that is not one of ownerWords, or anything that is neither a string
+// nor null, stops the fold and the entry keeps rep as it came: the briefing
+// passes /v2's words on unchecked, and cannot tell what a word it does not
+// know means put together with another.
+//
+// Why (the owner, 2026-11-29): the entry carried the first change's value
+// alone. On ratatosk.io's data that day, 35 of the 354 advisory groups that
+// sit on two or more releases had different values on different releases, all
+// 35 null on some and a value on the others (dependency 23, this_project 12):
+// an entry built from a release with null said "not known" where its backport
+// said whose it was. None had two different values.
+func foldOwners(rep json.RawMessage, backports []json.RawMessage) json.RawMessage {
+	word, null := "", false
+	for _, raw := range append([]json.RawMessage{rep}, backports...) {
+		if len(raw) == 0 {
+			continue
+		}
+		var v any
+		if json.Unmarshal(raw, &v) != nil {
+			return rep
+		}
+		switch w, isString := v.(string); {
+		case v == nil:
+			null = true
+		case !isString || !slices.Contains(ownerWords, w):
+			return rep
+		case word == "":
+			word = w
+		case w != word:
+			word = "mixed"
+		}
+	}
+	switch {
+	case word != "":
+		out, _ := json.Marshal(word)
+		return out
+	case null:
+		return json.RawMessage("null")
+	}
+	return nil
 }
 
 // MoreLine is one entry of changes_more (1.2.0): a change that did not fit in

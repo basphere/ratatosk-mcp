@@ -185,6 +185,9 @@ func Build(docs []*release.Doc, alreadyFixed map[string]bool, runningKey []int) 
 	// listed 47 extra entries and pushed five distinct advisories out of the
 	// cap of 20 (final review, same day; 36 of 37 repeats sat inside one release).
 	advOnBranch := map[string]bool{}
+	// index in b.Changes → advisory_owner of each backport its also_in names
+	// (1.3.0, see foldOwners)
+	alsoOwners := map[int][]json.RawMessage{}
 	var folded []Change                 // security changes folded into an entry (or a backport) of their own release: each gets its line (1.2.0)
 	excluded := map[string]int{}        // advisory id as compared → the highest grade a left-out change gave it
 	excludedName := map[string]string{} // advisory id as compared → as the change spelled it
@@ -307,6 +310,9 @@ func Build(docs []*release.Doc, alreadyFixed map[string]bool, runningKey []int) 
 							// not hidden under an ungraded first entry.
 							b.Changes[i].AlsoIn = append(b.Changes[i].AlsoIn, d.Version)
 							raiseSeverity(&b.Changes[i], c.Severity)
+							if o := ownerOf(c); o != nil {
+								alsoOwners[i] = append(alsoOwners[i], o)
+							}
 							inRelease[key] = i
 							continue
 						}
@@ -338,6 +344,11 @@ func Build(docs []*release.Doc, alreadyFixed map[string]bool, runningKey []int) 
 	}
 	if settledCritical > 0 {
 		b.Summary.Warnings[criticalExcludedKey] = settledCritical
+	}
+	// Before the sort and the caps, so an entry cut to a line of changes_more
+	// carries the same value. Nothing else reads advisory_owner.
+	for i, owners := range alsoOwners {
+		b.Changes[i].AdvisoryOwner = foldOwners(b.Changes[i].AdvisoryOwner, owners)
 	}
 	// Kind first (security leads); security by grade, so a cap cuts the least
 	// severe; then, inside a grade and inside the kinds that have no grade,
