@@ -14,7 +14,7 @@ ratatosk-mcp が提供する 6 つのツールの詳細リファレンスです�
 
 ツールの応答は英語のみで返され、Ratatosk の要約は英語、リリースノートからの引用箇所は公開された原文のままです。以前 `lang` パラメーターを受け取っていた 5 つのツール（`check_stack`、`check_upgrade`、`get_release`、`list_releases`、`search`）は、どのような値（`ko` や不正な値など）が渡されてもエラーにせず無視し、指定しなかった場合と同じ応答を返します。`list_projects` はもともと `lang` を受け取らないため、渡すと従来どおりエラーになります。応答に含まれるサイトリンク（`url`）も英語ページの URL です。
 
-> **2026-11-20 測定**：以下の応答はすべて、このサーバーを ratatosk.io の `/v2` API につないで得たものです。リリースデータは毎時増えるため、今日呼ぶと数値は異なりますが、応答の形は同じです。長い応答は `…` で省略しています。配列では先頭の数件を示し、`hint` と `read_first` のテキストは `…` に置き換えています。
+> **2026-11-29 測定**：以下の応答はすべて、このサーバーを ratatosk.io の `/v2` API につないで得たものです。リリースデータは毎時増えるため、今日呼ぶと数値は異なりますが、応答の形は同じです。長い応答は `…` で省略しています。配列では先頭の数件を示し、`hint` と `read_first` のテキストは `…` に置き換えています。
 
 1.0 は `/v2` を読みます。0.x の `list_changes`・`changes_by_entity`・`get_matter`
 は、それらが読んでいた `/v1` API とともになくなりました。それらの質問には、
@@ -132,7 +132,7 @@ ratatosk-mcp が提供する 6 つのツールの詳細リファレンスです�
   "answer_kind": "route",
   "report_ready": false,
   "read_first": "…",
-  "server_version": "v13route-5baed0f",
+  "server_version": "1.3.0",
   "privacy": "from and to were sent to the server (/v2/upgrade); use check_stack to keep versions on your side",
   "project": "etcd",
   "from": "v3.5.30",
@@ -157,12 +157,12 @@ ratatosk-mcp が提供する 6 つのツールの詳細リファレンスです�
     ]
   },
   "totals": {
-    "breaking": 22,
+    "breaking": 18,
     "deprecations": 2,
     "important_fixes": 27,
-    "security": 35
+    "security": 31
   },
-  "shown_here": 59,
+  "shown_here": 51,
   "steps": [
     {
       "line": "3.5",
@@ -318,25 +318,25 @@ ratatosk-mcp が提供する 6 つのツールの詳細リファレンスです�
       "summary": {
         "releases": 22,
         "distinct_advisories": {
-          "total": 25,
+          "total": 27,
           "critical": 0,
           "high": 2,
           "medium": 1,
           "low": 0,
-          "ungraded": 22,
+          "ungraded": 24,
           "ungraded_why": {
-            "dependency_owned": 12,
+            "dependency_owned": 14,
             "no_grade_found": 10
           }
         },
         "counts": {
-          "breaking": 22,
-          "dependency_updates": 25,
+          "breaking": 18,
+          "dependency_updates": 26,
           "deprecations": 2,
-          "enhancements": 7,
+          "enhancements": 6,
           "important_fixes": 27,
-          "other": 45,
-          "security": 56
+          "other": 22,
+          "security": 53
         },
         "warnings": {
           "critical": 0,
@@ -405,9 +405,8 @@ ratatosk-mcp が提供する 6 つのツールの詳細リファレンスです�
         "…"
       ],
       "changes_omitted": {
-        "breaking": 2,
         "important_fixes": 17,
-        "security": 15
+        "security": 11
       },
       "changes_more": [
         {
@@ -558,9 +557,8 @@ ratatosk-mcp が提供する 6 つのツールの詳細リファレンスです�
     "…"
   ],
   "changes_omitted": {
-    "breaking": 2,
     "important_fixes": 17,
-    "security": 15
+    "security": 11
   },
   "excluded_on_branch": {
     "security": 5,
@@ -612,25 +610,25 @@ ratatosk-mcp が提供する 6 つのツールの詳細リファレンスです�
   "summary": {
     "releases": 22,
     "distinct_advisories": {
-      "total": 25,
+      "total": 27,
       "critical": 0,
       "high": 2,
       "medium": 1,
       "low": 0,
-      "ungraded": 22,
+      "ungraded": 24,
       "ungraded_why": {
-        "dependency_owned": 12,
+        "dependency_owned": 14,
         "no_grade_found": 10
       }
     },
     "counts": {
-      "breaking": 22,
-      "dependency_updates": 25,
+      "breaking": 18,
+      "dependency_updates": 26,
       "deprecations": 2,
-      "enhancements": 7,
+      "enhancements": 6,
       "important_fixes": 27,
-      "other": 45,
-      "security": 56
+      "other": 22,
+      "security": 53
     },
     "warnings": {
       "critical": 0,
@@ -794,13 +792,13 @@ ratatosk-mcp が提供する 6 つのツールの詳細リファレンスです�
       "released_at": "2026-11-19T00:06:43Z",
       "url": "https://ratatosk.io/en/releases/etcd/v3.7.4",
       "counts": {
-        "security": 0,
-        "breaking": 1,
+        "security": 2,
+        "breaking": 0,
         "deprecations": 0,
         "important_fixes": 2,
         "enhancements": 0,
-        "dependency_updates": 0,
-        "other": 6
+        "dependency_updates": 1,
+        "other": 1
       },
       "warnings": {
         "critical": 0,
@@ -994,10 +992,10 @@ ratatosk-mcp が提供する 6 つのツールの詳細リファレンスです�
       "category": "CI/CD & App Delivery",
       "website": "https://argoproj.github.io",
       "latest": {
-        "version": "v3.6.2",
-        "released_on": "2026-11-18"
+        "version": "v3.6.3",
+        "released_on": "2026-11-24"
       },
-      "analyzed_releases": 67
+      "analyzed_releases": 70
     },
     {
       "slug": "artifact-hub",

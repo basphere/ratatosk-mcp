@@ -26,7 +26,7 @@ returning the same response as when omitted. `list_projects` never accepted
 `lang` and still rejects it with an error. Site links (`url`) in responses also
 point to English pages.
 
-> **Measured 2026-11-20**: every response below came back from this server
+> **Measured 2026-11-29**: every response below came back from this server
 > running against the ratatosk.io `/v2` API. Release data accrues hourly, so
 > the numbers will differ if you call today; the shape of the responses will
 > not. Long responses are trimmed with `…`: an array shows its first
@@ -192,7 +192,7 @@ sends versions to the server.
   "answer_kind": "route",
   "report_ready": false,
   "read_first": "…",
-  "server_version": "v13route-5baed0f",
+  "server_version": "1.3.0",
   "privacy": "from and to were sent to the server (/v2/upgrade); use check_stack to keep versions on your side",
   "project": "etcd",
   "from": "v3.5.30",
@@ -217,12 +217,12 @@ sends versions to the server.
     ]
   },
   "totals": {
-    "breaking": 22,
+    "breaking": 18,
     "deprecations": 2,
     "important_fixes": 27,
-    "security": 35
+    "security": 31
   },
-  "shown_here": 59,
+  "shown_here": 51,
   "steps": [
     {
       "line": "3.5",
@@ -417,25 +417,25 @@ Each element of `components` takes these fields.
       "summary": {
         "releases": 22,
         "distinct_advisories": {
-          "total": 25,
+          "total": 27,
           "critical": 0,
           "high": 2,
           "medium": 1,
           "low": 0,
-          "ungraded": 22,
+          "ungraded": 24,
           "ungraded_why": {
-            "dependency_owned": 12,
+            "dependency_owned": 14,
             "no_grade_found": 10
           }
         },
         "counts": {
-          "breaking": 22,
-          "dependency_updates": 25,
+          "breaking": 18,
+          "dependency_updates": 26,
           "deprecations": 2,
-          "enhancements": 7,
+          "enhancements": 6,
           "important_fixes": 27,
-          "other": 45,
-          "security": 56
+          "other": 22,
+          "security": 53
         },
         "warnings": {
           "critical": 0,
@@ -504,9 +504,8 @@ Each element of `components` takes these fields.
         "…"
       ],
       "changes_omitted": {
-        "breaking": 2,
         "important_fixes": 17,
-        "security": 15
+        "security": 11
       },
       "changes_more": [
         {
@@ -674,9 +673,8 @@ build suffix on `from` is stripped when reading and recorded in
     "…"
   ],
   "changes_omitted": {
-    "breaking": 2,
     "important_fixes": 17,
-    "security": 15
+    "security": 11
   },
   "excluded_on_branch": {
     "security": 5,
@@ -728,25 +726,25 @@ build suffix on `from` is stripped when reading and recorded in
   "summary": {
     "releases": 22,
     "distinct_advisories": {
-      "total": 25,
+      "total": 27,
       "critical": 0,
       "high": 2,
       "medium": 1,
       "low": 0,
-      "ungraded": 22,
+      "ungraded": 24,
       "ungraded_why": {
-        "dependency_owned": 12,
+        "dependency_owned": 14,
         "no_grade_found": 10
       }
     },
     "counts": {
-      "breaking": 22,
-      "dependency_updates": 25,
+      "breaking": 18,
+      "dependency_updates": 26,
       "deprecations": 2,
-      "enhancements": 7,
+      "enhancements": 6,
       "important_fixes": 27,
-      "other": 45,
-      "security": 56
+      "other": 22,
+      "security": 53
     },
     "warnings": {
       "critical": 0,
@@ -920,13 +918,13 @@ carry it.
       "released_at": "2026-11-19T00:06:43Z",
       "url": "https://ratatosk.io/en/releases/etcd/v3.7.4",
       "counts": {
-        "security": 0,
-        "breaking": 1,
+        "security": 2,
+        "breaking": 0,
         "deprecations": 0,
         "important_fixes": 2,
         "enhancements": 0,
-        "dependency_updates": 0,
-        "other": 6
+        "dependency_updates": 1,
+        "other": 1
       },
       "warnings": {
         "critical": 0,
@@ -1137,10 +1135,10 @@ None.
       "category": "CI/CD & App Delivery",
       "website": "https://argoproj.github.io",
       "latest": {
-        "version": "v3.6.2",
-        "released_on": "2026-11-18"
+        "version": "v3.6.3",
+        "released_on": "2026-11-24"
       },
-      "analyzed_releases": 67
+      "analyzed_releases": 70
     },
     {
       "slug": "artifact-hub",

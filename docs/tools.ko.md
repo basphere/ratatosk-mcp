@@ -8,7 +8,7 @@
 
 모든 도구의 응답은 영어로만 반환되며, Ratatosk가 생성한 요약은 영어로 작성되고 릴리스 노트 인용구는 발행된 원문 그대로 유지됩니다. 이전에 `lang` 파라미터를 받던 다섯 도구(`check_stack`, `check_upgrade`, `get_release`, `list_releases`, `search`)는 `lang`에 어떤 값(예: `ko`나 잘못된 값)을 전달해도 오류 없이 무시하고 생략했을 때와 동일한 응답을 반환합니다. `list_projects`는 원래 `lang`을 지원하지 않았으므로 전달하면 지금도 오류가 발생합니다. 응답에 포함된 사이트 링크(`url`)도 영어 페이지를 가리킵니다.
 
-> **2026-11-20 측정 기준**: 이 서버를 ratatosk.io의 `/v2` API에 연결해 2026-11-20에 실제로 호출한 결과입니다. 릴리스 데이터는 매시간 축적되므로 현재 호출하면 수치는 달라지지만 응답 구조는 동일합니다. 긴 응답은 `…`로 축약했습니다. 배열은 앞의 몇 개 항목만 남겼고, `hint`와 `read_first`의 본문은 `…`로 대체했습니다.
+> **2026-11-29 측정 기준**: 이 서버를 ratatosk.io의 `/v2` API에 연결해 2026-11-29에 실제로 호출한 결과입니다. 릴리스 데이터는 매시간 축적되므로 현재 호출하면 수치는 달라지지만 응답 구조는 동일합니다. 긴 응답은 `…`로 축약했습니다. 배열은 앞의 몇 개 항목만 남겼고, `hint`와 `read_first`의 본문은 `…`로 대체했습니다.
 
 1.0 버전은 `/v2` API를 호출합니다. 0.x 버전에 있던 `list_changes`, `changes_by_entity`, `get_matter` 도구는 해당 도구들이 호출하던 `/v1` API 종료와 함께 제거되었습니다. 1.0에서는 최근 릴리스 조회는 `list_releases`로, 특정 CVE나 설정 플래그 검색은 `search`로, 여러 브랜치에 백포트된 동일 수정 확인은 `check_stack` 및 `check_upgrade` 브리핑 응답의 `also_in` 필드로 대체합니다.
 
@@ -119,7 +119,7 @@
   "answer_kind": "route",
   "report_ready": false,
   "read_first": "…",
-  "server_version": "v13route-5baed0f",
+  "server_version": "1.3.0",
   "privacy": "from and to were sent to the server (/v2/upgrade); use check_stack to keep versions on your side",
   "project": "etcd",
   "from": "v3.5.30",
@@ -144,12 +144,12 @@
     ]
   },
   "totals": {
-    "breaking": 22,
+    "breaking": 18,
     "deprecations": 2,
     "important_fixes": 27,
-    "security": 35
+    "security": 31
   },
-  "shown_here": 59,
+  "shown_here": 51,
   "steps": [
     {
       "line": "3.5",
@@ -297,25 +297,25 @@
       "summary": {
         "releases": 22,
         "distinct_advisories": {
-          "total": 25,
+          "total": 27,
           "critical": 0,
           "high": 2,
           "medium": 1,
           "low": 0,
-          "ungraded": 22,
+          "ungraded": 24,
           "ungraded_why": {
-            "dependency_owned": 12,
+            "dependency_owned": 14,
             "no_grade_found": 10
           }
         },
         "counts": {
-          "breaking": 22,
-          "dependency_updates": 25,
+          "breaking": 18,
+          "dependency_updates": 26,
           "deprecations": 2,
-          "enhancements": 7,
+          "enhancements": 6,
           "important_fixes": 27,
-          "other": 45,
-          "security": 56
+          "other": 22,
+          "security": 53
         },
         "warnings": {
           "critical": 0,
@@ -384,9 +384,8 @@
         "…"
       ],
       "changes_omitted": {
-        "breaking": 2,
         "important_fixes": 17,
-        "security": 15
+        "security": 11
       },
       "changes_more": [
         {
@@ -536,9 +535,8 @@
     "…"
   ],
   "changes_omitted": {
-    "breaking": 2,
     "important_fixes": 17,
-    "security": 15
+    "security": 11
   },
   "excluded_on_branch": {
     "security": 5,
@@ -590,25 +588,25 @@
   "summary": {
     "releases": 22,
     "distinct_advisories": {
-      "total": 25,
+      "total": 27,
       "critical": 0,
       "high": 2,
       "medium": 1,
       "low": 0,
-      "ungraded": 22,
+      "ungraded": 24,
       "ungraded_why": {
-        "dependency_owned": 12,
+        "dependency_owned": 14,
         "no_grade_found": 10
       }
     },
     "counts": {
-      "breaking": 22,
-      "dependency_updates": 25,
+      "breaking": 18,
+      "dependency_updates": 26,
       "deprecations": 2,
-      "enhancements": 7,
+      "enhancements": 6,
       "important_fixes": 27,
-      "other": 45,
-      "security": 56
+      "other": 22,
+      "security": 53
     },
     "warnings": {
       "critical": 0,
@@ -767,13 +765,13 @@
       "released_at": "2026-11-19T00:06:43Z",
       "url": "https://ratatosk.io/en/releases/etcd/v3.7.4",
       "counts": {
-        "security": 0,
-        "breaking": 1,
+        "security": 2,
+        "breaking": 0,
         "deprecations": 0,
         "important_fixes": 2,
         "enhancements": 0,
-        "dependency_updates": 0,
-        "other": 6
+        "dependency_updates": 1,
+        "other": 1
       },
       "warnings": {
         "critical": 0,
@@ -962,10 +960,10 @@
       "category": "CI/CD & App Delivery",
       "website": "https://argoproj.github.io",
       "latest": {
-        "version": "v3.6.2",
-        "released_on": "2026-11-18"
+        "version": "v3.6.3",
+        "released_on": "2026-11-24"
       },
-      "analyzed_releases": 67
+      "analyzed_releases": 70
     },
     {
       "slug": "artifact-hub",
