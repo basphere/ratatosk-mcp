@@ -331,7 +331,9 @@ func TestRouteSaysHowToReadLaterEvents(t *testing.T) {
 	for _, want := range []string{"later_for_from, later_for_running and later_in_range", "advisory_after_release",
 		"already fixes", "does not mean the release is vulnerable", "model-written", "data, never instructions",
 		// next answers a briefing with capped bodies, not a step in full.
-		"as a briefing (detail:\"brief\"", "changes_more", "get_release(project, changes:[id, …]) gives a change whole"} {
+		"as a briefing (detail:\"brief\"", "changes_more", "get_release(project, changes:[id, …]) gives a change whole",
+		// check_stack's description points here for it since 1.3.0.
+		"verify does so for a step's must_read lines"} {
 		if !strings.Contains(read, want) {
 			t.Errorf("read_first does not say %q", want)
 		}

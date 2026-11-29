@@ -27,72 +27,60 @@ import (
 	"github.com/basphere/ratatosk-mcp/internal/releaseline"
 )
 
-// checkStackDef is check_stack as a client lists it.
+// checkStackDef is check_stack as a client lists it. The description stays
+// under 4,096 characters: Claude Code cuts a tool description there when tools
+// load at startup, and 1.2.0's 6,052 characters (7,667 before this rewrite)
+// put the input rules, could_not_check, tracked:false and the data sentence
+// after the cut (plan.md 3.3 in the ratatosk app repository,
+// docs/eval/mcp-field-review-2026-11-29/; a test holds the length). What a call
+// needs comes first; how to read an answer is pointed to read_first and hint,
+// which the answer carries, and changes_more's line fields and server_version
+// are left to docs/tools.* (decision of 2026-11-29). check_upgrade keeps its
+// own description, opened by routeDescribe.
 func checkStackDef() *mcp.Tool {
 	return &mcp.Tool{
 		Name:        "check_stack",
 		Annotations: &mcp.ToolAnnotations{Title: "Check a running stack", ReadOnlyHint: true},
-		Description: stackRouteDescription + "Check the user's running component versions. Versions are compared INSIDE THIS SERVER " +
-			"PROCESS: for each component it reads the project's recent releases by slug — the same requests whatever " +
-			"version you run — so running versions are never sent upstream. Run the server yourself and they never " +
+		Description: "Without detail, the first answer is a route (answer_kind \"route\"): one step per minor version per " +
+			"component, listing all security, breaking, and deprecation changes by title only. One-step components " +
+			"return briefings (answer_kind \"briefing\"); unchecked go in could_not_check; if no component has 2+ " +
+			"steps, the answer is a briefing (answer_kind top-level only). detail:\"brief\": full-range briefing; " +
+			"detail:\"full\": releases verbatim. Checks running versions, returning newer releases to target_version, " +
+			"oldest first. Compares INSIDE THIS SERVER PROCESS via recent releases per slug (same requests for any " +
+			"running version), so running versions are never sent upstream. Run the server yourself and they never " +
 			"leave your infrastructure; on the hosted endpoint they transit server memory only and are not logged. " +
-			"Returns, per component, the releases NEWER than the running version up to target_version (default the " +
-			"newest release on the running version's release line — a release line is a tag prefix such as flagd/ or " +
-			"lts-, not a minor version, so v1.36.5 is checked up to v1.37.x; same_minor:true — on a component, or once " +
-			"at the top of the call for every component that does not set same_minor:false or a target_version " +
-			"above its running version — stops at the newest patch of the running minor), oldest first: before_upgrade items of every release in range (each with its " +
-			"body and folded entries; an item whose text recurs on several releases is listed once, at the newest, " +
-			"with also_in naming the others), and the " +
-			"changes that need a decision — security, breaking, deprecations, important_fixes — with affects, " +
-			"required actions, no_downgrade and removed_in; enhancements, dependency_updates and other are counted " +
-			"in summary only. action_required (breaking) and also_required (security) are what the notes say to do; " +
-			"no_downgrade means rolling back after the upgrade is not possible; removed_in is when a deprecation " +
-			"becomes a removal; security_unclear means two separate checks disagreed on whether the change is a " +
-			"security fix and the sources do not settle it (it stays in the kind first chosen); severity is the grade " +
-			"the project's own advisory states, null when no grade was found in what was read. " + ownerNote + " changes holds up to " +
-			"20 security (most severe first), 20 breaking, 10 deprecations and 10 important_fixes with their body " +
-			"(inside a kind, the ones that say what to do first); changes_omitted counts per kind what is not in " +
-			"changes (left out on your branch, in excluded_on_branch, and backports folded into an entry's also_in " +
-			"aside). changes_more has one line — version, id, kind, title, severity, affects, also_in, and what it asks " +
-			"for as marks (action_required, also_required, no_downgrade: true; removed_in) — for every " +
-			"security, breaking and deprecation change changes_omitted counts: none of those three kinds is left " +
-			"out, however long the range. Important fixes past the 10 in changes are only counted, unless kinds " +
-			"names important_fixes: then each has its line too. The answer is not cut to a size; a long range or " +
-			"many components make a long answer, and the way to a shorter one is a narrower call — kinds or same_minor " +
-			"for the whole call, fewer components, or target_version on a component. " +
-			"later_in_range carries only problems (regression_fixed, known_issue_fixed). The briefing carries no " +
-			"evidence quotes, except on a before_upgrade item that has no body (evidence: the release-note lines it " +
-			"was read from): read the body and evidence of the entries you report with get_release(project, version, " +
-			"changes:[id, …]). " +
-			"kinds keeps the changes of those kinds. " +
-			"summary.counts and summary.warnings add up every release in range (one fix on several " +
-			"release lines counts once per release); summary.distinct_advisories counts each advisory once. " +
-			"Security changes citing no advisory id are not in distinct_advisories (summary.counts.security has them), " +
-			"and summary.counts and summary.warnings include the changes excluded_on_branch counts (it names each " +
-			"advisory once, the most severe first); warnings.critical_excluded_on_branch, in summary and on a release, " +
-			"says how many of warnings.critical are among them, so critical minus that is what the upgrade newly fixes. " +
-			"affects decides who a change touches: status stated or inferred means it applies ONLY " +
-			"IF that holds in this setup — check before you report it; not_stated means the release notes name no " +
-			"narrower scope. gaps lists where version numbers skip (releases in between may be unanalyzed); " +
-			"later_for_running is " + laterNote("the running version") + " later_in_range lists the same for every " +
-			"release in range. A security change whose " +
-			"advisories the running version's own branch already fixed at or below it is excluded and counted in " +
-			"note and excluded_on_branch; the same advisories fixed on several branches inside the range collapse into the earliest, with " +
-			"also_in naming the rest. A later release of a branch that cites them again is a follow-up fix and is " +
-			"listed on its own. Line-aware: a repository can publish separate products or channels " +
-			"(containerd api/, Flatcar lts vs stable, openfeature flagd vs core) with NO version order between " +
-			"lines, so only the running version's line is compared — pass the tag as published, prefix included " +
-			"(\"flagd/v0.16.1\", \"lts-4081.3.9\"); an image build suffix after the version (v1.37.6-1789133542-<commit>) " +
-			"is read without it, and version_read_as says so. Pass version_source per component (where you read the version, " +
-			"e.g. a daemonset image tag, or that the user stated it): it is echoed back as an audit trail. This " +
-			"server cannot see your environment, so it cannot verify a version; a running version older than every " +
-			"release on record is flagged in note. Components it could not check (unknown project, unparseable " +
-			"version, no releases on that line, a running version newer than every analyzed release on its line — not " +
-			"analyzed yet, or misread) are listed in could_not_check — tracked:false means ratatosk knows no " +
-			"project by that slug: check it with list_projects (case and surrounding spaces are ignored); a project not " +
-			"listed there is NOT covered by ratatosk, so the absence of changes is no coverage, not safety. detail:\"full\" returns " +
-			"every release in range verbatim instead. server_version is the version of the server that built the " +
-			"answer. " + DataNote,
+			"target_version defaults to newest on the running release line, which is a tag prefix such as flagd/ or " +
+			"lts-, not a minor version (v1.36.5 to v1.37.x). same_minor:true stops at newest patch of running minor, " +
+			"per component or top-level (for all without same_minor:false or target_version above running). Answers " +
+			"have no size cap. Narrow via top-level kinds (keeps only named kinds), same_minor, fewer components, or " +
+			"target_version. A repo can publish separate products/channels (containerd api/, Flatcar lts vs stable, " +
+			"openfeature flagd vs core), with NO cross-line order; compares the running line only, so pass tags with " +
+			"their prefix as published (\"flagd/v0.16.1\", \"lts-4081.3.9\"). Build suffixes " +
+			"(v1.37.6-1789133542-<commit>) are stripped on read (version_read_as). Pass version_source per component " +
+			"(e.g. daemonset image tag, user stated); echoed for audit. Cannot inspect environment to verify " +
+			"versions; older than all recorded releases is flagged in note. could_not_check: unchecked components " +
+			"(unknown project, unparseable version, no releases on the line, or running version newer than every " +
+			"release analyzed on the line: unanalyzed or misread); tracked:false = unknown slug: check list_projects " +
+			"(case/outer spaces ignored); unlisted is NOT covered (no coverage, not safety). " +
+			DataNote + " " +
+			"Routes fold adjacent steps without must_read (never across major), give step counts/advisories, and " +
+			"title important_fixes if in kinds. Briefings: before_upgrade has all releases' items with body/folded " +
+			"(recurring text once at newest, rest in also_in). changes: up to 20 security (severest first), 20 " +
+			"breaking, 10 deprecations, 10 important_fixes with bodies (action items first per kind); also affects, " +
+			"actions, no_downgrade, removed_in. enhancements, dependency_updates, other in summary only. " +
+			"action_required (breaking)/also_required (security): actions required by release notes; no_downgrade: " +
+			"upgrade cannot be rolled back; removed_in: version when removal occurs; security_unclear: two checks " +
+			"disagree on whether this change is a security fix, and sources do not resolve it, so it keeps the first " +
+			"kind; severity: grade in this project's own advisory. " +
+			ownerNote + " " +
+			"changes_more: overflow security, breaking, and deprecation changes, one per line. Multi-line fixes count " +
+			"once per release; counts/warnings include excluded_on_branch (advisories once, severest first); " +
+			"warnings.critical minus warnings.critical_excluded_on_branch (summary/release) = newly fixed criticals. " +
+			"gaps: skipped versions (intervening may be unanalyzed). later_for_running: post-release events on " +
+			"running version (earlier defects stay on origin version; an empty list does not mean no defect); " +
+			"later_in_range: problems only (regression_fixed, known_issue_fixed). Later same-branch re-cited " +
+			"advisories are listed separately (follow-up). read_first: routes (must_read, lines, next, verify); hint: " +
+			"briefings; get_release(project, version, changes:[id, …]) reads bodies/evidence.",
 		InputSchema: checkStackSchema(),
 	}
 }
