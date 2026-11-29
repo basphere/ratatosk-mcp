@@ -55,16 +55,18 @@ const stackHint = hintOpening + " affects is a condition: status stated or " +
 	"no advisory id are not in it. severity null means no grade was found in what was read. " + hintLater + " " + hintData
 
 // The short hint's own sentences. hintNothingListed opens it; the other two
-// come only when the answer carries what they speak of. hintGaps is
-// check_upgrade's description of gaps without its example.
+// come only when the answer carries what they speak of. The last two are the
+// public text chosen on 2026-11-29 (app repository docs/copy/mcp-1.3-search-owner/);
+// a rewrite of hintNothingListed offered then read kinds as adding to the four
+// kinds, where it narrows them (narrow.go), and was not taken.
 const (
 	hintNothingListed = "Nothing is listed: the analyzed releases in range have no change of the kinds a briefing lists " +
 		"(security, breaking, deprecations, important_fixes; with kinds, the kinds named). That is what was read, not a " +
 		"statement that the running version or the upgrade is safe."
-	hintCouldNotCheck = "Components in could_not_check were not checked at all: the absence of changes there is no " +
-		"coverage, not safety."
-	hintGaps = "gaps lists neighbouring versions whose numbers skip: releases in between may exist that were not " +
-		"analyzed, so check their release notes yourself."
+	hintCouldNotCheck = "Components in could_not_check were not checked at all, " +
+		"so the absence of changes there means no coverage, not safety."
+	hintGaps = "gaps lists neighbouring versions whose numbers skip; unanalyzed releases may exist in between, " +
+		"so check their release notes directly."
 )
 
 // Outside is what an answer carries beside its briefings that the short hint
