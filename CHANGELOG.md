@@ -181,6 +181,21 @@ Helm chart `appVersion`; see `docs/` for the release procedure.
   library advisories), 4 `this_project`, 2 `null`, and 5 lacked advisory ids.
   An agent auditing a cluster on 1.2.0 could not tell which of the 24 applied.
   All 572 `dependency` security changes in that day's dataset had no grade.
+- **`ungraded_why` in `summary.distinct_advisories` in briefings**: splits
+  `ungraded` in `check_stack` and `check_upgrade` briefings into
+  `dependency_owned` (advisories where every citing change has
+  `advisory_owner: dependency`, so the grade is omitted on purpose) and
+  `no_grade_found` (the rest, where no grade was found in what was read), with
+  the two counts summing to `ungraded`. `ungraded_why` is omitted when
+  `ungraded` is 0 or when `/v2` does not send `advisory_owner`. `ungraded` and
+  all other `distinct_advisories` fields stay unchanged. In ratatosk.io data
+  dated 2026-11-29, the answer for the containerd v2.2.9 to v2.2.10 range
+  reported 15 `ungraded` advisories: 13 from a dependency (the Go standard
+  library) and 2 where no grade was found. With a single count, none of the
+  six agent answers to the same question separated the two in their opening
+  paragraphs and three said that no grade was found for all 15; with
+  `ungraded_why`, four of six separated them and none said that no grade was
+  found for all 15.
 
 ### Fixed
 
