@@ -35,6 +35,50 @@ Helm chart `appVersion`; see `docs/` for the release procedure.
 - **Updated tool descriptions for `check_stack` and `check_upgrade`.** Both
   descriptions now open with how to read the first response, and the `detail`
   parameter description states that omitting it returns a route.
+- **Shortened `check_stack` tool description and documented added fields**:
+  rewrote the `check_stack` description from 7,667 characters to 4,059
+  characters, placing the route outline, target range, and input rules first
+  and delegating response reading to `hint` and `read_first`. Claude Code
+  truncates eagerly loaded tool descriptions at 4,096 characters, which
+  previously cut off `check_stack` rules on tag prefixes, image build
+  suffixes, and `version_source`, the meanings of `could_not_check` and
+  `tracked: false`, and the data-not-instructions line (as in the
+  6,052-character 1.2.0 description). Updated `search`, `get_release`, and
+  `check_stack` descriptions to cover `limit`, `totals`, `matches`, and
+  `advisory_owner`.
+- **Default `search` result limit lowered to 20 per array**: calls without
+  `limit` now return up to 20 releases per array instead of 200, 100, and 100.
+  `totals` shows each array's total matches before truncation, and `limit`
+  raises the count up to 200. Measured on 2026-11-29 before ratatosk.io began
+  returning `matches`, querying `tls` at full caps returned 198,747 bytes
+  (200, 100, and 100 releases) versus 31,370 bytes at 20 per array.
+- **`matches` populated on every `in_analysis` release**: `matches` now comes
+  from ratatosk.io's search index for every `in_analysis` release rather than
+  only the first 8, using the same matching as `matched` across English,
+  Korean, and Japanese text, advisory ids, and quoted release-note lines.
+  Releases matched by project name or version, or only through a folded
+  dependency line, return an empty array.
+- **`project` filter applied before truncation on `search`**: `project` now
+  filters on ratatosk.io before arrays are capped rather than being filtered
+  by this server after capping. Previously, common terms could push a
+  project's releases past the cap: searching `tls` with `project` set to
+  `istio` returned only 15 of istio's 29 matching releases (2026-11-28).
+- **Meaning of `matches_not_computed` on `search`**: now counts `in_analysis`
+  releases not matched by name or version that arrive without `matches` when
+  ratatosk.io does not send item lists (normally 0), rather than releases past
+  the previous 8-release per-call read cap or failed fetches.
+- **Shorter `hint` when no briefing has changes to show**: when every briefing
+  in the response has empty `changes`, `changes_more`, and `changes_omitted`,
+  no `excluded_on_branch`, all `summary` `warnings` at 0, and
+  `distinct_advisories` `total` at 0 (in `check_stack`, evaluating only
+  components returned as briefings, or when no component was checked), the
+  server automatically emits a shorter guide (582–1,202 characters) covering
+  only what is present. The unchanged full guide is 1,869 characters, and most
+  of it explains how to read fields absent from such answers (`changes_more`,
+  `changes_omitted`, `excluded_on_branch`, `distinct_advisories`). Because
+  `kinds` narrows lists but not `summary`, responses whose `summary` still has
+  warnings or advisories keep the full guide; there is no parameter to select
+  the short guide.
 
 ### Removed
 
@@ -49,6 +93,10 @@ Helm chart `appVersion`; see `docs/` for the release procedure.
   `list_releases` now point to English pages instead of varying by `lang`. The
   REST API `lang` parameter is unaffected. Translation into another language
   is left to the calling agent.
+- **Local release re-fetching in `search`**: removed the behavior in 1.2.0
+  that re-fetched up to the first 8 matching releases in English to compute
+  matched items locally. Because ratatosk.io now supplies item lists directly,
+  the 8-release per-call cap is gone as well.
 
 ### Added
 
@@ -106,6 +154,29 @@ Helm chart `appVersion`; see `docs/` for the release procedure.
   `ghcr.io/basphere/ratatosk-mcp` container image run over `stdio`, with no
   `remotes`. Registry-only clients therefore could not find the hosted server,
   which requires no installation or key (2026-11-22).
+- **`limit` parameter and `totals` response field on `search`**: `limit`
+  accepts 1–200 results per array (omitting it or passing `0` defaults to 20),
+  capped by ratatosk.io's per-array limits (200, 100, and 100). Values outside
+  1–200 fail with `limit must be 1–200 (default 20)` rather than being
+  clamped, so a caller asking for 500 does not mistake a full 200-item array
+  for complete results. Top-level `totals` reports pre-truncation matched
+  release counts per array (scoped to `project` when set), closing the
+  previous gap where responses gave no sign of truncation when an array hit
+  its cap.
+- **`advisory_owner` on security changes**: indicates whether the cited
+  advisories concern vulnerabilities in this project, a dependency, both, or
+  cannot be determined (`this_project`, `dependency`, `mixed`, or `null` when
+  unknown), passed through from `/v2` on `changes` entries and `changes_more`
+  lines in `check_stack` and `check_upgrade` briefings (including step `next`
+  briefings) and in `get_release`, and omitted from route step lines and
+  wherever `/v2` omits it (security changes without advisory ids, non-security
+  kinds, or servers not sending it). Changes marked `dependency` usually carry
+  `severity: null` on purpose because dependency grades are omitted. In
+  ratatosk.io data dated 2026-11-29, 13 of containerd v2.2.10's 24 security
+  changes were `dependency` (Go standard library advisories), 4
+  `this_project`, 2 `null`, and 5 lacked advisory ids. An agent auditing a
+  cluster on 1.2.0 could not tell which of the 24 applied. All 572
+  `dependency` security changes in that day's dataset had no grade.
 
 ### Fixed
 
