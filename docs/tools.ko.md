@@ -287,6 +287,9 @@
 
 ```json
 {
+  "hint": "…",
+  "server_version": "1.3.0",
+  "privacy": "versions were compared in this process; upstream requests named project slugs only (each project's recent releases, the same whatever version runs)",
   "components": [
     {
       "project": "etcd",
@@ -346,6 +349,13 @@
           "id": "etcd@v3.5.36#6c4bd81c",
           "title": "Changelog of v3.5.36 changes and upgrade guidance",
           "body": null,
+          "evidence": [
+            {
+              "quote": "Please check out [CHANGELOG](https://github.com/etcd-io/etcd/blob/main/CHANGELOG/CHANGELOG-3.5.md) for a full list of changes. And make sure to read [upgrade guide](https://etcd.io/docs/v3.5/upgrades/upgrade_3_5/) before upgrading etcd (there may be breaking changes).",
+              "source": "release_notes",
+              "url": "https://github.com/etcd-io/etcd/releases/tag/v3.5.36"
+            }
+          ],
           "also_in": [
             "v3.5.31",
             "v3.5.32",
@@ -436,9 +446,7 @@
       "version": "v1",
       "reason": "unknown project name — not a slug ratatosk knows: check the slug with list_projects (the project may be listed under another slug); if it is not listed, ratatosk does NOT track it, so no changes here means no coverage, not safety"
     }
-  ],
-  "hint": "…",
-  "privacy": "versions were compared in this process; upstream requests named project slugs only (each project's recent releases, the same whatever version runs)"
+  ]
 }
 ```
 
@@ -475,116 +483,7 @@
 
 ```json
 {
-  "before_upgrade": [
-    {
-      "version": "v3.5.36",
-      "section": "upgrade_guide",
-      "id": "etcd@v3.5.36#6c4bd81c",
-      "title": "Changelog of v3.5.36 changes and upgrade guidance",
-      "body": null,
-      "also_in": [
-        "v3.5.31",
-        "v3.5.32",
-        "v3.5.33",
-        "…"
-      ]
-    },
-    "…"
-  ],
-  "changes": [
-    {
-      "version": "v3.5.33",
-      "id": "etcd@v3.5.33#cbcb276f",
-      "kind": "security",
-      "title": "Watch API authorization bypass fixed",
-      "body": "A user with READ permission on one key could use `clientv3.WithFromKey()` in a Watch request to receive events for every key at or after it, not just that key.",
-      "severity": "high",
-      "advisories": [
-        "CVE-2026-73499",
-        "GHSA-xg4h-6gfc-h4m8"
-      ],
-      "advisory_owner": "this_project",
-      "affects": {
-        "text": "authenticated clusters with exact-key READ grants",
-        "status": "stated"
-      },
-      "workaround": {
-        "text": "Audit READ grants and revoke or tighten grants that should not permit full read access; restrict access to etcd's client (gRPC) port using firewall rules or net…",
-        "status": "stated"
-      },
-      "also_in": [
-        "v3.6.14",
-        "v3.7.1"
-      ]
-    },
-    "…"
-  ],
-  "changes_more": [
-    {
-      "version": "v3.5.33",
-      "id": "etcd@v3.5.33#d2bfd54f-c40cb2",
-      "kind": "security",
-      "title": "Infinite loop in `norm.Iter` on invalid UTF-8 fixed",
-      "severity": null,
-      "advisory_owner": "dependency",
-      "affects": {
-        "text": "code using `golang.org/x/text` `norm.Iter`",
-        "status": "inferred"
-      }
-    },
-    "…"
-  ],
-  "changes_omitted": {
-    "important_fixes": 17,
-    "security": 11
-  },
-  "excluded_on_branch": {
-    "security": 5,
-    "advisories": [
-      {
-        "id": "CVE-2026-33413",
-        "severity": "high"
-      },
-      {
-        "id": "GHSA-q8m4-xhhv-38mg",
-        "severity": "high"
-      },
-      {
-        "id": "CVE-2026-33343",
-        "severity": "low"
-      },
-      "…"
-    ]
-  },
-  "from": "v3.5.30",
-  "gaps": [
-    {
-      "after": "v3.5.36",
-      "before": "v3.6.7"
-    }
-  ],
   "hint": "…",
-  "later_for_from": [],
-  "later_in_range": [],
-  "privacy": "from and to were sent to the server (/v2/upgrade); use check_stack to keep versions on your side",
-  "project": "etcd",
-  "releases": [
-    {
-      "version": "v3.5.31",
-      "released_at": "2026-06-01T20:46:06Z",
-      "url": "https://ratatosk.io/en/releases/etcd/v3.5.31",
-      "counts": {
-        "breaking": 0,
-        "dependency_updates": 1,
-        "deprecations": 0,
-        "enhancements": 0,
-        "important_fixes": 2,
-        "other": 0,
-        "security": 1
-      }
-    },
-    "…"
-  ],
   "summary": {
     "releases": 22,
     "distinct_advisories": {
@@ -613,7 +512,124 @@
       "no_downgrade": 0
     }
   },
-  "to": "v3.7.4"
+  "gaps": [
+    {
+      "after": "v3.5.36",
+      "before": "v3.6.7"
+    }
+  ],
+  "server_version": "1.3.0",
+  "project": "etcd",
+  "from": "v3.5.30",
+  "to": "v3.7.4",
+  "privacy": "from and to were sent to the server (/v2/upgrade); use check_stack to keep versions on your side",
+  "before_upgrade": [
+    {
+      "version": "v3.5.36",
+      "section": "upgrade_guide",
+      "id": "etcd@v3.5.36#6c4bd81c",
+      "title": "Changelog of v3.5.36 changes and upgrade guidance",
+      "body": null,
+      "evidence": [
+        {
+          "quote": "Please check out [CHANGELOG](https://github.com/etcd-io/etcd/blob/main/CHANGELOG/CHANGELOG-3.5.md) for a full list of changes. And make sure to read [upgrade guide](https://etcd.io/docs/v3.5/upgrades/upgrade_3_5/) before upgrading etcd (there may be breaking changes).",
+          "source": "release_notes",
+          "url": "https://github.com/etcd-io/etcd/releases/tag/v3.5.36"
+        }
+      ],
+      "also_in": [
+        "v3.5.31",
+        "v3.5.32",
+        "v3.5.33",
+        "…"
+      ]
+    },
+    "…"
+  ],
+  "later_for_from": [],
+  "later_in_range": [],
+  "excluded_on_branch": {
+    "security": 5,
+    "advisories": [
+      {
+        "id": "CVE-2026-33413",
+        "severity": "high"
+      },
+      {
+        "id": "GHSA-q8m4-xhhv-38mg",
+        "severity": "high"
+      },
+      {
+        "id": "CVE-2026-33343",
+        "severity": "low"
+      },
+      "…"
+    ]
+  },
+  "changes": [
+    {
+      "version": "v3.5.33",
+      "id": "etcd@v3.5.33#cbcb276f",
+      "kind": "security",
+      "title": "Watch API authorization bypass fixed",
+      "body": "A user with READ permission on one key could use `clientv3.WithFromKey()` in a Watch request to receive events for every key at or after it, not just that key.",
+      "severity": "high",
+      "advisories": [
+        "CVE-2026-73499",
+        "GHSA-xg4h-6gfc-h4m8"
+      ],
+      "advisory_owner": "this_project",
+      "affects": {
+        "text": "authenticated clusters with exact-key READ grants",
+        "status": "stated"
+      },
+      "workaround": {
+        "text": "Audit READ grants and revoke or tighten grants that should not permit full read access; restrict access to etcd's client (gRPC) port using firewall rules or net…",
+        "status": "stated"
+      },
+      "also_in": [
+        "v3.6.14",
+        "v3.7.1"
+      ]
+    },
+    "…"
+  ],
+  "changes_omitted": {
+    "important_fixes": 17,
+    "security": 11
+  },
+  "changes_more": [
+    {
+      "version": "v3.5.33",
+      "id": "etcd@v3.5.33#d2bfd54f-c40cb2",
+      "kind": "security",
+      "title": "Infinite loop in `norm.Iter` on invalid UTF-8 fixed",
+      "severity": null,
+      "advisory_owner": "dependency",
+      "affects": {
+        "text": "code using `golang.org/x/text` `norm.Iter`",
+        "status": "inferred"
+      }
+    },
+    "…"
+  ],
+  "releases": [
+    {
+      "version": "v3.5.31",
+      "released_at": "2026-06-01T20:46:06Z",
+      "url": "https://ratatosk.io/en/releases/etcd/v3.5.31",
+      "counts": {
+        "breaking": 0,
+        "dependency_updates": 1,
+        "deprecations": 0,
+        "enhancements": 0,
+        "important_fixes": 2,
+        "other": 0,
+        "security": 1
+      }
+    },
+    "…"
+  ]
 }
 ```
 
