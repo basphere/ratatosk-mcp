@@ -54,7 +54,7 @@ func TestMetricsUpstreamOutcomes(t *testing.T) {
 	dead := httptest.NewServer(http.NotFoundHandler())
 	dead.Close()
 	api = upstreamtest.Client(t, dead, m)
-	_, _ = api.SearchRaw(logging.RequestContext(context.Background(), "search", nil), "x", "")
+	_, _ = api.SearchRaw(logging.RequestContext(context.Background(), "search", nil), upstream.SearchQuery{Q: "x"})
 	slow := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		select {
 		case <-r.Context().Done():
@@ -63,7 +63,7 @@ func TestMetricsUpstreamOutcomes(t *testing.T) {
 	}))
 	api = upstreamtest.Client(t, slow, m)
 	upstream.SetHTTPTimeout(api, 50*time.Millisecond)
-	_, _ = api.SearchRaw(logging.RequestContext(context.Background(), "search", nil), "x", "")
+	_, _ = api.SearchRaw(logging.RequestContext(context.Background(), "search", nil), upstream.SearchQuery{Q: "x"})
 	cctx, cancel := context.WithCancel(logging.RequestContext(context.Background(), "check_stack", nil))
 	cancel()
 	_, _ = api.ProjectsRaw(cctx, false)

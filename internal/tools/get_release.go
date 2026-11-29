@@ -8,7 +8,7 @@ package tools
 // 2026-11-20 all had at least one get_release answer dropped to a file by
 // their client (84 answers) — Claude Code hands a tool answer over 50,000
 // characters to the model as a file, not as text. The briefing, in turn,
-// carries no evidence. kinds keeps the kinds that ask for a decision ("between
+// carries no evidence for a change. kinds keeps the kinds that ask for a decision ("between
 // the briefing and the whole release"), and changes fetches the few entries a
 // briefing named, with body and evidence. Both are arguments on the tools that
 // already exist (owner's decision, 2026-11-20 — no new tool).
@@ -37,7 +37,7 @@ func getReleaseDef() *mcp.Tool {
 			"change carries evidence: the release-note lines it came from, verbatim, " +
 			"with their URL — cite those when you report a change. severity is the grade the project's own advisory " +
 			"states; null means no grade was found in what was read (an advisory not yet published included), and the " +
-			"same advisory can carry a grade on another release. Omit version for the latest release of the project: its " +
+			"same advisory can carry a grade on another release. " + ownerNote + " Omit version for the latest release of the project: its " +
 			"highest version, which is not always the most recently published one (a patch on an older branch can " +
 			"ship later). " +
 			"version is accepted with or without the leading 'v'; a wrong one returns an error listing the project's " +
@@ -55,7 +55,6 @@ func getReleaseDef() *mcp.Tool {
 type getReleaseArgs struct {
 	Project string     `json:"project" jsonschema:"project slug, e.g. envoy"`
 	Version string     `json:"version,omitempty" jsonschema:"release version as published, e.g. v1.38.3; omit for the latest release (or, with changes, for the releases the ids name)"`
-	Lang    string     `json:"lang,omitempty" jsonschema:"en (default), ko or ja — language of title, body and attribute text; evidence quotes stay verbatim"`
 	Kinds   stringList `json:"kinds,omitempty" jsonschema:"only changes of these kinds (any of security, breaking, deprecations, important_fixes, enhancements, dependency_updates, other); folded lines are then left out. [security, breaking, deprecations, important_fixes] reads what asks for a decision. Omit for the whole release"`
 	Changes stringList `json:"changes,omitempty" jsonschema:"ids of changes or before_upgrade items (from a briefing's changes, changes_more or before_upgrade), up to 50: only those, with body and evidence; ids not found are listed in not_found. Without version, the releases the ids name are read (up to 10). Not together with kinds"`
 }
@@ -65,10 +64,6 @@ func (h *handlers) getReleaseTool(ctx context.Context, req *mcp.CallToolRequest,
 	project := slugArg(args.Project)
 	if project == "" {
 		return errResult(fmt.Errorf("project is required")), nil, nil
-	}
-	lang, err := langArg(args.Lang)
-	if err != nil {
-		return errResult(err), nil, nil
 	}
 	kindSet, err := kindsArg(args.Kinds, false)
 	if err != nil {
@@ -88,7 +83,7 @@ func (h *handlers) getReleaseTool(ctx context.Context, req *mcp.CallToolRequest,
 	// releases they name are read — the latest alone answered every id of
 	// another release as not found (independent review, 2026-11-20).
 	if ver == "" && len(ids) > 0 {
-		return h.pickedReleases(ctx, project, ids, lang)
+		return h.pickedReleases(ctx, project, ids)
 	}
 	if ver == "" {
 		// "Latest" is decided in one place, the API: /v2/projects carries each
@@ -119,7 +114,7 @@ func (h *handlers) getReleaseTool(ctx context.Context, req *mcp.CallToolRequest,
 			return errResult(fmt.Errorf("project %s is tracked by ratatosk but has no analyzed release yet — there is no release to show", project)), nil, nil
 		}
 	}
-	raw, err := h.api.ReleaseRaw(ctx, project, ver, lang, false)
+	raw, err := h.api.ReleaseRaw(ctx, project, ver, answerLang, false)
 	if err != nil {
 		return errResult(err), nil, nil
 	}
@@ -215,7 +210,7 @@ type pickedRelease struct {
 // named entries. Ids of another project, ids that are not ids, and ids a
 // release does not have (or a release that is not on record) are listed in
 // not_found.
-func (h *handlers) pickedReleases(ctx context.Context, project string, ids []string, lang string) (*mcp.CallToolResult, any, error) {
+func (h *handlers) pickedReleases(ctx context.Context, project string, ids []string) (*mcp.CallToolResult, any, error) {
 	var order []string
 	byRelease := map[string][]string{}
 	notFound := []string{}
@@ -235,7 +230,7 @@ func (h *handlers) pickedReleases(ctx context.Context, project string, ids []str
 	}
 	releases := []pickedRelease{}
 	for _, v := range order {
-		raw, err := h.api.ReleaseRaw(ctx, project, v, lang, false)
+		raw, err := h.api.ReleaseRaw(ctx, project, v, answerLang, false)
 		if he, ok := err.(*upstream.HTTPError); ok && he.Status == 404 {
 			for _, id := range byRelease[v] {
 				notFound = append(notFound, truncate(id, 120))

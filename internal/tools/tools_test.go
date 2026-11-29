@@ -27,7 +27,7 @@ import (
 // withAPI points the tool handlers at ts, which is closed when the test ends.
 func withAPI(t *testing.T, ts *httptest.Server) *handlers {
 	t.Helper()
-	return &handlers{api: upstreamtest.Client(t, ts, nil)}
+	return &handlers{api: upstreamtest.Client(t, ts, nil), version: "test"}
 }
 
 type stackOut struct {
@@ -342,6 +342,9 @@ func TestToolsAnswerTheSparsestUpstream(t *testing.T) {
 		{"check_upgrade", func(h *handlers) (*mcp.CallToolResult, any, error) {
 			return h.checkUpgradeTool(ctx, nil, checkUpgradeArgs{Project: "etcd", From: "v3.5.30"})
 		}},
+		{"check_upgrade brief", func(h *handlers) (*mcp.CallToolResult, any, error) {
+			return h.checkUpgradeTool(ctx, nil, checkUpgradeArgs{Project: "etcd", From: "v3.5.30", Detail: "brief"})
+		}},
 		{"check_upgrade same_minor", func(h *handlers) (*mcp.CallToolResult, any, error) {
 			return h.checkUpgradeTool(ctx, nil, checkUpgradeArgs{Project: "etcd", From: "v3.5.30", SameMinor: true})
 		}},
@@ -350,6 +353,9 @@ func TestToolsAnswerTheSparsestUpstream(t *testing.T) {
 		}},
 		{"check_stack", func(h *handlers) (*mcp.CallToolResult, any, error) {
 			return h.checkStackTool(ctx, nil, stack(stackComponent{Project: "etcd", Version: "v3.5.30"}, ""))
+		}},
+		{"check_stack brief", func(h *handlers) (*mcp.CallToolResult, any, error) {
+			return h.checkStackTool(ctx, nil, stack(stackComponent{Project: "etcd", Version: "v3.5.30"}, "brief"))
 		}},
 		{"check_stack target", func(h *handlers) (*mcp.CallToolResult, any, error) {
 			return h.checkStackTool(ctx, nil, stack(stackComponent{Project: "etcd", Version: "v3.5.30", TargetVersion: "v3.6.8"}, ""))
@@ -373,6 +379,15 @@ func TestToolsAnswerTheSparsestUpstream(t *testing.T) {
 				res, _, err := c.call(h)
 				if err != nil || res == nil || len(res.Content) == 0 {
 					t.Errorf("%s on %s: no answer (err %v)", c.name, s.Name, err)
+					return
+				}
+				// The shape of two steps reaches the route, and a release
+				// without a version makes no step of its own.
+				if s.Name == "null items, two steps" && (c.name == "check_upgrade" || c.name == "check_stack") {
+					text := res.Content[0].(*mcp.TextContent).Text
+					if !strings.HasPrefix(text, `{"answer_kind":"route"`) || strings.Contains(text, `"line":""`) {
+						t.Errorf("%s on %s: %.600s", c.name, s.Name, text)
+					}
 				}
 			}()
 		}

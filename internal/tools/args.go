@@ -112,6 +112,29 @@ func kindsArg(list stringList, forBriefing bool) (map[string]bool, error) {
 	return out, nil
 }
 
+// searchLimitDefault is search's limit when the call names none (the owner,
+// 2026-11-28): at the server's caps of 200, 100 and 100 one common word, tls,
+// answered 198,821 bytes (2026-11-28); cut to 20 a group the same answer is
+// 31,370 bytes (2026-11-29, without matches), and totals says what is past it.
+const searchLimitDefault = 20
+
+// searchLimitMax is the most /v2/search keeps of a group, whatever limit says.
+const searchLimitMax = 200
+
+// searchLimitArg reads search's limit: absent (0) is the default, and outside
+// 1–200 it is refused with the range, as kinds and detail refuse what they do
+// not know — cut to 200, a call that asked for 500 would read a full group of
+// 200 as everything there is.
+func searchLimitArg(n int) (int, error) {
+	switch {
+	case n == 0:
+		return searchLimitDefault, nil
+	case n < 1 || n > searchLimitMax:
+		return 0, fmt.Errorf("limit must be 1–%d (default %d)", searchLimitMax, searchLimitDefault)
+	}
+	return n, nil
+}
+
 func detailArg(d string) (bool, error) {
 	switch strings.ToLower(strings.TrimSpace(d)) {
 	case "", "brief":

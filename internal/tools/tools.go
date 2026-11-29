@@ -47,15 +47,37 @@ func laterNote(who string) string {
 		"mean the release has no known defect."
 }
 
+// ownerNote says what advisory_owner is (1.3.0), in get_release — which passes
+// /v2's field on — and in check_stack, whose briefing carries it on changes and
+// changes_more (check_upgrade's description points there). Why the severity
+// clause: the worker grades a security change only from the project's own
+// advisory, so a dependency's advisory leaves severity null on purpose, and
+// "null when no grade was found" alone reads as "not checked" (independent
+// review of the plan, 2026-11-28; in ratatosk.io's data of 2026-11-29, none of
+// the 572 security changes whose advisories a dependency owns had a grade).
+// "usually": the worker also grades a change from an advisory in this
+// project's own repository whatever its owner, so a dependency's change can
+// carry one. The sentence is the public text chosen on 2026-11-29 (app
+// repository docs/copy/mcp-1.3-search-owner/).
+const ownerNote = "advisory_owner (on security changes with an advisory id): this_project, dependency " +
+	"(severity is usually null on purpose: dependency grades are omitted), mixed (both), or null when unknown."
+
 // handlers are the tool handlers, with the client they read /v2 through.
 type handlers struct {
 	api *upstream.Client
+	// version is the server's version, answered as server_version (1.3.0).
+	// A tool answer said nothing of the server behind it, and serverInfo is
+	// not in an agent's view: asked whether a new release was answering, an
+	// agent could not tell, with an older server deployed beside it
+	// (2026-11-21).
+	version string
 }
 
-// Register adds the tools to s, reading /v2 through api. (A client lists
-// them sorted by name, whatever the order here.)
-func Register(s *mcp.Server, api *upstream.Client) {
-	h := &handlers{api: api}
+// Register adds the tools to s, reading /v2 through api; version is the
+// server's version as the build stamps it. (A client lists them sorted by
+// name, whatever the order here.)
+func Register(s *mcp.Server, api *upstream.Client, version string) {
+	h := &handlers{api: api, version: version}
 	mcp.AddTool(s, listProjectsDef(), h.listProjectsTool)
 	mcp.AddTool(s, getReleaseDef(), h.getReleaseTool)
 	mcp.AddTool(s, listReleasesDef(), h.listReleasesTool)
@@ -81,20 +103,13 @@ func errResult(err error) *mcp.CallToolResult {
 	}
 }
 
-// langArg validates the optional lang argument shared by every tool that
-// returns text. An unknown value is refused rather than silently read as
-// English: an agent that asked for Korean and got English would not notice.
-func langArg(lang string) (string, error) {
-	switch strings.ToLower(strings.TrimSpace(lang)) {
-	case "", "en":
-		return "en", nil
-	case "ko":
-		return "ko", nil
-	case "ja":
-		return "ja", nil
-	}
-	return "", fmt.Errorf(`lang must be "en", "ko" or "ja"`)
-}
+// answerLang is the language every tool reads /v2 in (1.3.0): the answers are
+// English alone — an agent puts an answer in its user's language itself, and
+// one set of descriptions, hints and tests describes every answer (the owner,
+// 2026-11-23). The upstream client sends no lang for English, so each request
+// is the one a call without lang made before. A lang a client still sends is
+// taken off the call before it reaches a tool (IgnoreRetiredArguments).
+const answerLang = "en"
 
 // slugArg reads a project slug the way /v2/projects spells every one of them:
 // lower case, no surrounding space (79 of 79 on 2026-11-15). Matched as sent,

@@ -34,7 +34,7 @@ Grok、Claude Code、Codex、Gemini CLI、Antigravity、kagent、自作の SDK
 でもアカウントも API キーも不要です。違いは 3 つあります。
 
 - **`check_stack` に渡した稼働中のバージョンがどこまで送られるか。** セルフホスト
-  ではバージョン比較が利用者のプロセス内で完結し、そのバージョンはインフラ
+  ではバージョン比較がセルフホストした MCP サーバーのプロセス内で完結し、そのバージョンは利用者のインフラ
   を離れません。ホスト型ではバージョンがサーバーメモリを通過しますが、
   どのログにも記録されません。
 - **どのリクエスト上限がかかるか。** ホスト型では呼び出し元ごとに毎分
@@ -124,7 +124,7 @@ JSON に `"serverInfo"` と `"name":"ratatosk"` が見えれば正常です：
 
 ```
 event: message
-data: {"jsonrpc":"2.0","id":1,"result":{…,"serverInfo":{"name":"ratatosk","version":"1.2.0"}}}
+data: {"jsonrpc":"2.0","id":1,"result":{…,"serverInfo":{"name":"ratatosk","version":"1.3.0"}}}
 ```
 
 Claude Code なら `claude mcp list` の出力で確認してください：
@@ -140,21 +140,21 @@ ratatosk: https://ratatosk.io/mcp (HTTP) - ✔ Connected
   アドレスバーで開くと案内ページ（`/docs/mcp`）にリダイレクトされます。
 - **適正利用について**：ホスト型エンドポイントは**呼び出し元ごとに毎分
   60 リクエスト**を許可します。全体で分け合う枠ではなく呼び出し元の
-  アドレスごとに数えるので、誰か 1 人が忙しくても他の利用者が枯渇しません。
-  MCP のメッセージはすべて数えます。クライアントは接続に 2 つか 3 つ
-  （`initialize`、`notifications/initialized`、`tools/list`）を使い、そのあとは
-  ツール呼び出し 1 回につき 1 つです。超えると `Retry-After` 付きの `429` が
+  アドレスごとに数えるので、特定の利用者にリクエストが集中しても他の利用者の枠を圧迫しません。
+  MCP のメッセージはすべて数えます。クライアントは接続時に 2〜3 回
+  （`initialize`、`notifications/initialized`、`tools/list`）を使い、その後は
+  ツール呼び出し 1 回につき 1 回として数えます。超えると `Retry-After` 付きの `429` が
   返ります。アップストリーム側では、ツール呼び出し 1 回が多数の API リクエスト
   になることがあります（`check_stack` はコンポーネントごとにそのプロジェクトの
   最近のリリースをすべて読みます）。この負荷はサーバー側で処理され、利用者
-  ごとの毎分 60 リクエストの上限には含まれません。直接 `/v2` を呼ぶ場合は自分の IP の枠として毎分
+  ごとの毎分 60 リクエストの上限には含まれません。直接 `/v2` を呼ぶ場合は自身の IP の枠として毎分
   1200 リクエストが使えます。ポーリングのような負荷の高い使い方
   が必要なら、セルフホストに切り替えてください。
 
 ### プライバシー：ホスト型エンドポイントが記録するもの
 
 ホスト型では、`check_stack` の引数（稼働中のバージョン一覧）がサーバー
-メモリを通過しますが、リクエスト内容はどこにも記録されません：
+メモリを通過しますが、リクエスト内容はどこにも記録されません。
 
 - MCP サーバーのログには起動行とアップストリームのエラー行だけが残り、
   正常なリクエストは記録されません。エラー行にもリクエスト引数は
@@ -179,7 +179,7 @@ ratatosk: https://ratatosk.io/mcp (HTTP) - ✔ Connected
 Cloudflare の背後にあり、TLS は Cloudflare で終端されるため、リクエストの内容
 （ホスト型の `check_stack` 呼び出しに含まれるバージョンを含む）は転送の途中で
 Cloudflare を通過し、Cloudflare のポリシーに従います。この境界が要件に合わない
-場合はセルフホストを使ってください。`check_stack` に渡したバージョンがプロセスの
+場合はセルフホストを使ってください。`check_stack` に渡したバージョンが利用者のインフラの
 外に出なくなります。
 
 ## ローカル（stdio）
@@ -191,10 +191,10 @@ Gemini CLI、Antigravity と一緒に使うときの基本の選び方です。
 ### Claude Code
 
 ```bash
-claude mcp add ratatosk -- docker run -i --rm ghcr.io/basphere/ratatosk-mcp:1.2.0
+claude mcp add ratatosk -- docker run -i --rm ghcr.io/basphere/ratatosk-mcp:1.3.0
 ```
 
-`1.2.0` の部分には任意の
+`1.3.0` の部分には任意の
 [リリースタグ](https://github.com/basphere/ratatosk-mcp/releases)を
 指定できます。常に最新を追うなら `latest` を使ってください。
 [バージョン固定](#バージョン固定)を参照してください。
@@ -210,7 +210,7 @@ Claude Desktop は CLI の代わりに設定ファイル
   "mcpServers": {
     "ratatosk": {
       "command": "docker",
-      "args": ["run", "-i", "--rm", "ghcr.io/basphere/ratatosk-mcp:1.2.0"]
+      "args": ["run", "-i", "--rm", "ghcr.io/basphere/ratatosk-mcp:1.3.0"]
     }
   }
 }
@@ -224,16 +224,16 @@ Claude Desktop は CLI の代わりに設定ファイル
 ### その他の stdio クライアント
 
 以下のクライアントはどれも同じコマンド
-`docker run -i --rm ghcr.io/basphere/ratatosk-mcp:1.2.0` を実行します。違うのは
+`docker run -i --rm ghcr.io/basphere/ratatosk-mcp:1.3.0` を実行します。違うのは
 書く場所だけです。
 
 | クライアント | 場所 |
 |---|---|
 | ChatGPT デスクトップアプリ | 設定 → MCP servers → Add server で STDIO を選び、コマンドを入れます。Codex と `~/.codex/config.toml` を共有します（[ドキュメント](https://learn.chatgpt.com/docs/extend/mcp)） |
-| Codex | `~/.codex/config.toml` に書きます。`[mcp_servers.ratatosk]` に `command = "docker"`、`args = ["run", "--rm", "-i", "ghcr.io/basphere/ratatosk-mcp:1.2.0"]`、`startup_timeout_sec = 60`（初回の実行でイメージを取得するため） |
+| Codex | `~/.codex/config.toml` に書きます。`[mcp_servers.ratatosk]` に `command = "docker"`、`args = ["run", "--rm", "-i", "ghcr.io/basphere/ratatosk-mcp:1.3.0"]`、`startup_timeout_sec = 60`（初回の実行でイメージを取得するため） |
 | Gemini CLI | `~/.gemini/settings.json` に書きます。上の Claude Desktop と同じ `mcpServers` ブロックです |
 | Antigravity | `~/.gemini/config/mcp_config.json` に書きます。上の Claude Desktop と同じ `mcpServers` ブロックです |
-| Grok Build | `grok mcp add ratatosk -- docker run -i --rm ghcr.io/basphere/ratatosk-mcp:1.2.0` |
+| Grok Build | `grok mcp add ratatosk -- docker run -i --rm ghcr.io/basphere/ratatosk-mcp:1.3.0` |
 
 ChatGPT（ウェブ）と grok.com は手元のマシンのコマンドではなく URL に接続するため、
 ホスト型エンドポイントを登録します。
@@ -253,7 +253,7 @@ stdio に対応した MCP クライアントであれば、いずれも同じ手
 
 ```bash
 claude mcp list
-# ratatosk: docker run -i --rm ghcr.io/basphere/ratatosk-mcp:1.2.0 - ✔ Connected
+# ratatosk: docker run -i --rm ghcr.io/basphere/ratatosk-mcp:1.3.0 - ✔ Connected
 ```
 
 そのうえで、エージェントにこう聞いてみてください：
@@ -304,7 +304,7 @@ kubectl get pods -l app.kubernetes.io/name=ratatosk-mcp
 
 ```bash
 kubectl logs deploy/ratatosk-mcp
-# {"time":"…","level":"INFO","msg":"listening","service":"mcp","transport":"http","addr":":8080/mcp","mode":"stateful","upstream":"https://ratatosk.io","version":"1.2.0","rate_limit":"off","max_inflight":"off"}
+# {"time":"…","level":"INFO","msg":"listening","service":"mcp","transport":"http","addr":":8080/mcp","mode":"stateful","upstream":"https://ratatosk.io","version":"1.3.0","rate_limit":"off","max_inflight":"off"}
 ```
 
 ヘルスチェックまで確認するなら：
@@ -432,7 +432,7 @@ BASE=https://raw.githubusercontent.com/basphere/ratatosk-mcp/main/examples/kagen
 kubectl apply -f $BASE/ratatosk-deploy.yaml
 kubectl apply -f $BASE/1.x/ratatosk-remote-mcpserver.yaml
 curl -fsSLO $BASE/1.x/ratatosk-agent.yaml
-# spec.harnessRef.name（仮の値 your-harness）を自分の Harness 名に直してから:
+# spec.harnessRef.name（仮の値 your-harness）を利用する Harness 名に書き換えてから:
 kubectl apply -f ratatosk-agent.yaml
 ```
 
@@ -452,7 +452,7 @@ kagent ランタイムはこの一覧を守ります。Claude Harness（`spec.cl
 サーバーのツールを一部だけ渡すことができず、ツールサーバーのツールをすべて
 エージェントに渡して、Agent のステータスに警告を残すだけです。そうなると
 指示文の「クラスタを変更しない」という一文だけが歯止めになります。そこで、
-次のどちらかを行ってください：
+次のどちらかを行ってください。
 
 - このエージェントを kagent ランタイムの Harness で動かす。または
 - kagent のインストールでツールサーバーを読み取り専用にする。
@@ -460,8 +460,8 @@ kagent ランタイムはこの一覧を守ります。Claude Harness（`spec.cl
   書き込みツールを登録しません。`kagent-tools.rbac.readOnly=true` はツール
   サーバーの cluster-admin 権限を読み取り専用の権限に替えますが、その権限には
   nodes とカスタムリソースが含まれません。`kagent-tools.rbac.additionalRules`
-  で追加しないと、エージェントはノードから読むバージョン（kubelet、コンテナ
-  ランタイム）を失います。
+  で追加しないと、エージェントはノードから読み取るバージョン情報（kubelet、コンテナ
+  ランタイム）を取得できなくなります。
 
 ツールサーバーは共有されるため、これらの設定はツールサーバーを使うすべての
 エージェントに適用されます。
@@ -503,7 +503,7 @@ kagent ランタイムはこの一覧を守ります。Claude Harness（`spec.cl
 | `MCP_HTTP_STATELESS` | `statelessHttp` | *（オフ）* | `1` でセッション状態なしの HTTP：`Mcp-Session-Id` の往復がなく、MCP 仕様 2026-07-28 リビジョンを使う最新クライアントを HTTP で受けるには必須です。レプリカ 2 つ以上への水平スケールにも推奨。旧来のクライアントはどちらでも動きます |
 | `MCP_LOG` | `logLevel` | `info` | 許容値は `info`（デフォルト）・`debug`・`warn`・`error` です。認識できない値は警告なしに `info` として扱われます。`debug` はアップストリーム呼び出しごとの所要時間を追加し、`warn`・`error` はログを減らします。どのレベルでもリクエスト引数は記録されません。[ログと監査ストリーム](#ログと監査ストリーム)参照 |
 | `MCP_AUDIT` | `auditMode` | *（オフ）* | `metadata` または `full`：ツール呼び出しの監査ストリーム。[監査ストリームを有効にする](#監査ストリームを有効にする)参照 |
-| `MCP_RATE_LIMIT_PER_MIN` | `rateLimitPerMin` | *（オフ）* | 呼び出し元ごとの毎分リクエスト上限（MCP のメッセージはすべて数え、ツール呼び出しは 1 回につき 1 つ）。自分が管理していない呼び出し元を受けるサーバー向けです。呼び出し元アドレスごとに枠を分けるため、誰か 1 人が忙しくても他が枯渇しません。超えると `Retry-After` 付きの `429` を返します。アドレスはウィンドウの間だけのメモリ上のバケットキーであり、記録もアップストリームへの転送もしません。`CF-Connecting-IP` → `X-Forwarded-For` → `X-Real-IP` → ピアアドレスの順に読むため、前段のプロキシがいずれかを設定し、**クライアントが送ってきた値は削除する**必要があります。呼び出し元が操作できる値をキーにしたら制限になりません。単一利用者のインストールではオフのままに |
+| `MCP_RATE_LIMIT_PER_MIN` | `rateLimitPerMin` | *（オフ）* | 呼び出し元ごとの毎分リクエスト上限（MCP のメッセージはすべて数え、ツール呼び出しは 1 回につき 1 つ）。自分が管理していない呼び出し元を受けるサーバー向けです。呼び出し元アドレスごとに枠を分けるため、特定の利用者にリクエストが集中しても他の利用者の枠を圧迫しません。超えると `Retry-After` 付きの `429` を返します。アドレスはウィンドウの間だけのメモリ上のバケットキーであり、記録もアップストリームへの転送もしません。`CF-Connecting-IP` → `X-Forwarded-For` → `X-Real-IP` → ピアアドレスの順に読むため、前段のプロキシがいずれかを設定し、**クライアントが送ってきた値は削除する**必要があります。呼び出し元が操作できる値をキーにしたら制限になりません。単一利用者のインストールではオフのままにします |
 | `MCP_MAX_INFLIGHT` | `maxInflight` | *（オフ）* | すべての呼び出し元から届くリクエストの合計について、サーバーが同時に処理する数の上限。上限を超えたリクエストは、処理枠が空くまで最大 10 秒待ち、空かなければ `Retry-After` 付きの `503` を受け取ります。[メモリと同時実行](#メモリと同時実行)を参照 |
 | `MCP_CACHE_MAX_MB` | `cacheMaxMB` | `32` | 応答キャッシュの上限（MiB）。応答は 5 分間キャッシュされます |
 | `MCP_METRICS_ADDR` | `metricsPort` | *（オフ）* | HTTP モードのみ。設定時（例：`:9090`）はそのアドレスの `GET /metrics` でリクエスト数などのメトリクスを提供します。`/mcp` とは別のリスナーです。[メトリクス](#メトリクス)を参照 |
@@ -512,14 +512,14 @@ kagent ランタイムはこの一覧を守ります。Claude Harness（`spec.cl
 docker で HTTP モードを直接起動する例：
 
 ```bash
-docker run --rm -p 8080:8080 -e MCP_HTTP_ADDR=:8080 ghcr.io/basphere/ratatosk-mcp:1.2.0
+docker run --rm -p 8080:8080 -e MCP_HTTP_ADDR=:8080 ghcr.io/basphere/ratatosk-mcp:1.3.0
 ```
 
 ### メモリと同時実行
 
 まず制約になるのはメモリです。`check_stack` の実行中、サーバーはそのスタックのために読んだリリース文書を
-メモリに保持します。コンポーネントが 10 個の構成で測定したところ、`detail` をデフォルトの `brief` のままにすると
-約 30 MiB、`detail=full` では約 50 MiB でした。同時に実行される full の呼び出しが 1 つ増えるごとに約 20 MiB 増えます。
+メモリに保持します。コンポーネントが 10 個の構成では、`detail: "brief"` の呼び出しでメモリ使用量は約 30 MiB、`detail=full` では約 50 MiB でした。`detail` を指定しない呼び出しも、同じブリーフィングを先に作ってからルートを計算します。
+同時に実行される full の呼び出しが 1 つ増えるごとに約 20 MiB 増えます。
 さらに、応答キャッシュのメモリ使用量は最大 `MCP_CACHE_MAX_MB` MiB です。
 
 チャートのデフォルトのメモリ上限 512Mi では、スタック全体を full で確認する呼び出しを同時に 16 個（ピーク 376 MiB）
@@ -574,7 +574,7 @@ CPU を分け合うため、16 個を同時に実行した場合、所要時間�
 
 ```bash
 # docker
-docker run -i --rm -e MCP_AUDIT=metadata ghcr.io/basphere/ratatosk-mcp:1.2.0
+docker run -i --rm -e MCP_AUDIT=metadata ghcr.io/basphere/ratatosk-mcp:1.3.0
 
 # Helm
 helm upgrade ratatosk-mcp ./ratatosk-mcp/charts/ratatosk-mcp --set auditMode=metadata
@@ -584,7 +584,7 @@ helm upgrade ratatosk-mcp ./ratatosk-mcp/charts/ratatosk-mcp --set auditMode=met
 同じストリーム（stderr）に残ります：
 
 ```json
-{"argument_names":["components","detail"],"client_name":"my-agent","client_version":"1.2.0","event":"audit","level":"INFO","msg":"audit","outcome":"ok","service":"mcp","time":"2026-07-31T02:54:47.029169122Z","tool":"check_stack","transport":"stdio"}
+{"argument_names":["components","detail"],"client_name":"my-agent","client_version":"1.3.0","event":"audit","level":"INFO","msg":"audit","outcome":"ok","service":"mcp","time":"2026-07-31T02:54:47.029169122Z","tool":"check_stack","transport":"stdio"}
 ```
 
 サーバーをステートフル（状態保持）HTTP モード（チャートのデフォルト）で
@@ -610,7 +610,7 @@ helm upgrade ratatosk-mcp ./ratatosk-mcp/charts/ratatosk-mcp --set auditMode=met
   `check_stack` に渡したバージョン一覧もここに入るため、その値がログ
   システムに残ってよいか判断してから有効にしてください。
 
-このストリームは利用者のインフラ内で生成され、自前のログコレクタに
+このストリームは利用者のインフラ内で生成され、自前のログコレクターに
 蓄積されます。保持期間と改ざん防止はログプラットフォーム側で決めればよく、
 `event` フィールドが `audit` のレコードを別のシンクにルーティングすれば、
 運用ログとは別の保持ポリシーを与えられます。
@@ -699,7 +699,7 @@ helm upgrade ratatosk-mcp ./ratatosk-mcp/charts/ratatosk-mcp --set metricsPort=9
 | HTTP クライアントが `400 Bad Request: protocol version "2026-07-28" is only supported on stateless HTTP servers` を受け取る | クライアントが送る `Mcp-Protocol-Version` ヘッダー | クライアントが MCP 2026-07-28 リビジョンを使っており、ステートフル HTTP モードはこれを拒否します。`--set statelessHttp=true`（環境変数：`MCP_HTTP_STATELESS=1`）を有効にしてください。エラー文の `StreamableHTTPOptions.Stateless` は同じスイッチの Go SDK 側の名前です |
 | kagent UI に `ratatosk-agent` が現れない | `kubectl api-resources \| grep kagent` · `kubectl get pods -n kagent` | kagent CRD のないクラスタでは `kagent.enabled=true` のインストールが失敗します。先に kagent をインストールしてください。kagent 1.x で `kagent.harness` が空だとチャートはエージェントを作らず（インストール後の案内に出ます）、指定した Harness が存在しなければ `kubectl describe agents.api.kagent.dev ratatosk-agent` に現れます。0.x のマニフェストを kagent 1.x に適用する（またはその逆）と "no matches for kind" で失敗するので、系列に合うセットを使ってください。マニフェスト経路は `namespace: kagent` がハードコードされているため、kagent を別のネームスペースに入れている場合はマニフェストの修正が必要です |
 | kagent 1.x：エージェントの ratatosk ツール呼び出しが接続に失敗する | `kubectl get remotemcpservers.api.kagent.dev ratatosk-mcp -n kagent -o jsonpath='{.spec.url}'` | URL が短い Service 名です。kagent 1.x のエージェントは完全な名前しか解決できません。`http://ratatosk-mcp.<namespace>.svc.cluster.local:8080/mcp` を使ってください（チャートと 1.x のマニフェストはすでにそうしています） |
-| kagent 0.x のみ：kagent でエージェントランタイムを Go ADK に変えると `ImagePullBackOff` | `kubectl describe pod` | このチャートとは無関係な、kagent 0.9.12 自体の既知の問題（[#2247]、0.9.12 以降で修正）：Go ADK イメージは `ghcr.io` にのみ公開されているのに、コントローラのデフォルトが廃止済みの `cr.kagent.dev` を指しています。回避策：kagent のインストールに `--set controller.agentImage.registry=ghcr.io` |
+| kagent 0.x のみ：kagent でエージェントランタイムを Go ADK に変えると `ImagePullBackOff` | `kubectl describe pod` | このチャートとは無関係な、kagent 0.9.12 自体の既知の問題（[#2247]、0.9.12 以降で修正）：Go ADK イメージは `ghcr.io` にのみ公開されているのに、コントローラーのデフォルトが廃止済みの `cr.kagent.dev` を指しています。回避策：kagent のインストールに `--set controller.agentImage.registry=ghcr.io` |
 | Pod が再起動し、`kubectl describe pod` に `Last State: Terminated, Reason: OOMKilled` が出る | `kubectl describe pod -l app.kubernetes.io/name=ratatosk-mcp` | スタック全体の確認が同時に実行され、メモリ使用量が上限を超えました。`resources.limits.memory` を上げるか、`maxInflight` を設定してあふれた呼び出しを待たせてください。[メモリと同時実行](#メモリと同時実行)を参照 |
 | kagent エージェントが実行のたびに失敗 | エージェントログの 429 | モデルティアのリクエスト上限不足です。[kagent 統合](#kagent-統合)のモデル最低要件を参照してください |
 
@@ -707,7 +707,7 @@ helm upgrade ratatosk-mcp ./ratatosk-mcp/charts/ratatosk-mcp --set metricsPort=9
 
 ## バージョン固定
 
-- **コンテナイメージ**：リリースごとにバージョンタグ（例：`1.2.0`）で自動
+- **コンテナイメージ**：リリースごとにバージョンタグ（例：`1.3.0`）で自動
   ビルドされ、マルチアーキテクチャ（`linux/amd64`、`linux/arm64`）です。
   `latest` は最新リリースを追います。再現可能なデプロイにはバージョンタグを
   固定してください。
@@ -716,7 +716,7 @@ helm upgrade ratatosk-mcp ./ratatosk-mcp/charts/ratatosk-mcp --set metricsPort=9
   クローン後にリリースタグをチェックアウトしてください：
 
   ```bash
-  git -C ratatosk-mcp checkout v1.2.0
+  git -C ratatosk-mcp checkout v1.3.0
   ```
 
   イメージタグはデフォルトでチャートの `appVersion` に従い、`image.tag`
@@ -730,7 +730,7 @@ ratatosk.io の `GET /v2` を呼ぶと API 自身の説明が返ります。API 
 
 ## 次のステップ
 
-- 6 つのツールのパラメータ・呼び出し例・実測レスポンス：[ツールリファレンス](tools.ja.md)
+- 6 つのツールのパラメーター・呼び出し例・実測レスポンス：[ツールリファレンス](tools.ja.md)
 - ツール一覧表（早見）：[README のツール表](../README.ja.md#ツール)
 - チャート値の全体と kagent トグル：[チャート README](../charts/ratatosk-mcp/README.ja.md)
 - kagent のマニフェストとサンプルエージェント：[kagent の例](../examples/kagent/README.ja.md)

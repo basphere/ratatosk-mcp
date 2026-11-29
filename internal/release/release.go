@@ -48,6 +48,10 @@ type Item struct {
 	// Folded holds entries kept under the item ({title, body}); passed on as
 	// received (a briefing's before_upgrade carries them since 1.2.0).
 	Folded []json.RawMessage `json:"folded"`
+	// Evidence holds the release-note lines the item was read from (an array
+	// of {quote, source, url}); passed on as received and never read here,
+	// so a shape the server changes cannot fail the release it sits on.
+	Evidence json.RawMessage `json:"evidence"`
 }
 
 // Change is one change of a release.
@@ -68,6 +72,12 @@ type Change struct {
 	Workaround      *Attr             `json:"workaround"`
 	RegressionSince *Attr             `json:"regression_since"`
 	Later           []json.RawMessage `json:"later"`
+	// AdvisoryOwner is whose advisory a security change cites (1.3.0): /v2
+	// sends it on a security change with advisory ids only — "this_project",
+	// "dependency", "mixed", or null when not known — and leaves it out on
+	// the others and on a server from before it. Kept as received, so absent
+	// (nil) and null ("null") stay apart.
+	AdvisoryOwner json.RawMessage `json:"advisory_owner"`
 }
 
 // Doc is GET /v2/releases/{project}/{version}. Raw keeps the document as

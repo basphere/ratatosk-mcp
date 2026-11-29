@@ -202,9 +202,45 @@ type Counts struct {
 	Medium   int `json:"medium"`
 	Low      int `json:"low"`
 	// Ungraded counts advisories no citing change carries a grade for — the
-	// same null as severity: no grade was found in what was read.
+	// same null as severity.
 	Ungraded int `json:"ungraded"`
+	// UngradedWhy splits Ungraded by why the grade is missing (1.3.0). Left
+	// out when Ungraded is 0, and when /v2 sent advisory_owner on no change
+	// that cites a counted advisory (a server from before the field): the
+	// split is not made up.
+	UngradedWhy UngradedWhy `json:"ungraded_why,omitzero"`
 }
+
+// UngradedWhy is why the ungraded advisories carry no grade; the two add up
+// to Counts.Ungraded.
+//
+// Why (2026-11-29, docs/eval/mcp-hint-severity-2026-11-29 in the ratatosk app
+// repository): containerd v2.2.9 to v2.2.10 answers "ungraded 15", 13 of them
+// a dependency's and 2 not found. With the one number, 0 of 6 agent answers
+// told the two apart in their opening summary and 3 said all 15 were "not
+// found", whichever sentence the hint carried; with the two numbers and no
+// word added, 4 of 6 told them apart and none said "not found" of all.
+type UngradedWhy struct {
+	// DependencyOwned: every change citing the advisory says advisory_owner
+	// "dependency", so severity is null on purpose — the grade is the
+	// dependency's, and this server carries only the project's own.
+	DependencyOwned int `json:"dependency_owned"`
+	// NoGradeFound: the others — no grade was found in what was read.
+	NoGradeFound int `json:"no_grade_found"`
+}
+
+// Owner is what a security change says of whose advisory it cites, as far as
+// the count needs it.
+type Owner int
+
+const (
+	// OwnerNotSent: /v2 sent no advisory_owner on the change.
+	OwnerNotSent Owner = iota
+	// OwnerDependency: advisory_owner "dependency".
+	OwnerDependency
+	// OwnerOther: "this_project", "mixed", null (not known) or any other value.
+	OwnerOther
+)
 
 // Tally collects the security changes of a range for Counts.
 //
@@ -221,13 +257,15 @@ type Counts struct {
 // and one was.
 type Tally struct {
 	seen        map[string]bool
-	aloneGrade  map[string]int // highest grade of the changes citing it alone
-	sharedGrade map[string]int // highest grade of the changes citing it with others
+	aloneGrade  map[string]int  // highest grade of the changes citing it alone
+	sharedGrade map[string]int  // highest grade of the changes citing it with others
+	notDep      map[string]bool // cited by a change that does not say advisory_owner "dependency"
+	ownerSent   bool            // /v2 sent advisory_owner on a change citing a counted advisory
 }
 
 // NewTally starts an empty count.
 func NewTally() *Tally {
-	return &Tally{seen: map[string]bool{}, aloneGrade: map[string]int{}, sharedGrade: map[string]int{}}
+	return &Tally{seen: map[string]bool{}, aloneGrade: map[string]int{}, sharedGrade: map[string]int{}, notDep: map[string]bool{}}
 }
 
 // Add records one security change. cited are the advisories it cites and
@@ -243,13 +281,21 @@ func NewTally() *Tally {
 // more an advisory alone than it is next to a CVE, where it was always ignored
 // (until the final review, 2026-11-18, it counted when it stood alone; on the
 // seven live ranges of that day no count moved).
-func (t *Tally) Add(cited, counted []string, severity *string) {
+//
+// owner is the change's advisory_owner (see [Counts.UngradedWhy]).
+func (t *Tally) Add(cited, counted []string, severity *string, owner Owner) {
 	g := 0
 	if severity != nil {
 		g = GradeRank(*severity)
 	}
 	for _, a := range counted {
 		t.seen[a] = true
+		if owner != OwnerDependency {
+			t.notDep[a] = true
+		}
+		if owner != OwnerNotSent {
+			t.ownerSent = true
+		}
 		if len(cited) == 1 {
 			t.aloneGrade[a] = max(t.aloneGrade[a], g)
 		} else {
@@ -278,6 +324,13 @@ func (t *Tally) Counts() Counts {
 			out.Low++
 		default:
 			out.Ungraded++
+			switch {
+			case !t.ownerSent:
+			case t.notDep[a]:
+				out.UngradedWhy.NoGradeFound++
+			default:
+				out.UngradedWhy.DependencyOwned++
+			}
 		}
 	}
 	return out

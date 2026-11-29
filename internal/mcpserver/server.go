@@ -67,12 +67,14 @@ func New(o Options) *mcp.Server {
 	server := mcp.NewServer(&mcp.Implementation{Name: "ratatosk", Version: o.Version}, &mcp.ServerOptions{
 		Instructions: instructions,
 	})
-	tools.Register(server, o.API)
+	tools.Register(server, o.API, o.Version)
 
 	// Added first, so it is the innermost: the audit stream, the deadline and
 	// the counters see a panicked call as an ordinary tool error (counted
 	// outcome="error").
 	server.AddReceivingMiddleware(recoverMiddleware)
+	// Inside the audit stream, so the audit records what the client sent.
+	server.AddReceivingMiddleware(tools.IgnoreRetiredArguments)
 	// Audit stream (P3): observes tools/call when MCP_AUDIT is set; the
 	// identity function otherwise. See internal/audit and docs/logging-design.md.
 	server.AddReceivingMiddleware(o.Audit.Middleware)

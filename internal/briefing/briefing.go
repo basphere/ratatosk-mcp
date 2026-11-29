@@ -109,8 +109,14 @@ type Briefing struct {
 	// Upgrade is a pointer for the same reason as Releases: "[]" is checked
 	// and empty, absent is not checked. 1.1.0 left an empty list out, and four
 	// agent runs could not tell the two apart (2026-11-20).
-	Upgrade        *[]UpgradeItem `json:"before_upgrade,omitempty"`
-	Changes        []Change       `json:"changes,omitempty"`
+	Upgrade *[]UpgradeItem `json:"before_upgrade,omitempty"`
+	// Changes follows the same rule without a pointer: omitzero leaves a nil
+	// list out (not checked) and answers an empty one as "[]" (checked, none).
+	// Build and Narrow keep it non-nil. With omitempty, a kinds filter that
+	// matched nothing dropped the key while before_upgrade and later_in_range
+	// answered "[]", and an agent could not tell none from not checked (field
+	// report, 2026-11-28: cilium, kinds deprecations).
+	Changes        []Change       `json:"changes,omitzero"`
 	ChangesOmitted map[string]int `json:"changes_omitted,omitempty"`
 	// The rest is 1.2.0. ChangesMore, LaterInRange: see Build.
 	ChangesMore      []MoreLine         `json:"changes_more,omitempty"`
@@ -179,6 +185,9 @@ func Build(docs []*release.Doc, alreadyFixed map[string]bool, runningKey []int) 
 	// listed 47 extra entries and pushed five distinct advisories out of the
 	// cap of 20 (final review, same day; 36 of 37 repeats sat inside one release).
 	advOnBranch := map[string]bool{}
+	// index in b.Changes → advisory_owner of each backport its also_in names
+	// (1.3.0, see foldOwners)
+	alsoOwners := map[int][]json.RawMessage{}
 	var folded []Change                 // security changes folded into an entry (or a backport) of their own release: each gets its line (1.2.0)
 	excluded := map[string]int{}        // advisory id as compared → the highest grade a left-out change gave it
 	excludedName := map[string]string{} // advisory id as compared → as the change spelled it
@@ -266,7 +275,7 @@ func Build(docs []*release.Doc, alreadyFixed map[string]bool, runningKey []int) 
 						}
 					}
 				}
-				tally.Add(ix.Advisories(c.Advisories), ix.Advisories(counted), c.Severity)
+				tally.Add(ix.Advisories(c.Advisories), ix.Advisories(counted), c.Severity, ownerForCount(c))
 				if key != "" {
 					branch := key + "|" + branchOf(d.Version)
 					if i, ok := inRelease[key]; ok {
@@ -301,6 +310,9 @@ func Build(docs []*release.Doc, alreadyFixed map[string]bool, runningKey []int) 
 							// not hidden under an ungraded first entry.
 							b.Changes[i].AlsoIn = append(b.Changes[i].AlsoIn, d.Version)
 							raiseSeverity(&b.Changes[i], c.Severity)
+							if o := ownerOf(c); o != nil {
+								alsoOwners[i] = append(alsoOwners[i], o)
+							}
 							inRelease[key] = i
 							continue
 						}
@@ -333,6 +345,11 @@ func Build(docs []*release.Doc, alreadyFixed map[string]bool, runningKey []int) 
 	if settledCritical > 0 {
 		b.Summary.Warnings[criticalExcludedKey] = settledCritical
 	}
+	// Before the sort and the caps, so an entry cut to a line of changes_more
+	// carries the same value. Nothing else reads advisory_owner.
+	for i, owners := range alsoOwners {
+		b.Changes[i].AdvisoryOwner = foldOwners(b.Changes[i].AdvisoryOwner, owners)
+	}
 	// Kind first (security leads); security by grade, so a cap cuts the least
 	// severe; then, inside a grade and inside the kinds that have no grade,
 	// entries that carry a step before those that do not, so a cap never cuts
@@ -354,6 +371,9 @@ func Build(docs []*release.Doc, alreadyFixed map[string]bool, runningKey []int) 
 		}
 		shown[c.Kind]++
 		kept = append(kept, c)
+	}
+	if kept == nil {
+		kept = []Change{} // checked and none: answered as "[]" (see Briefing.Changes)
 	}
 	b.Changes = kept
 	b.Summary.DistinctAdvisories = tally.Counts()
@@ -455,54 +475,4 @@ func gradeName(g int) string {
 		return "low"
 	}
 	return ""
-}
-
-// narrow settles which changes a briefing lists, for the kinds asked for
-// (1.2.0 kinds; none asked = all four decision kinds).
-//
-// changes_more is whole for security, breaking and deprecations, always: those
-// are what an upgrade decision turns on, and a change that is not listed is one
-// the reader does not know to ask for (the misses measured on 2026-11-20 were
-// all changes a briefing did not carry, in runs that never opened the release
-// they sat on). Important fixes past their cap stay a count in changes_omitted
-// unless kinds names important_fixes — then every one of them is listed too.
-//
-// Nothing here looks at the size of the answer. An earlier build of 1.2.0 cut
-// answers to 40,000 characters so that one client would not save them to a
-// file, and on a five-component stack years behind it answered no entry with a
-// body and none of kubernetes' 33 security changes (2026-11-20). The server
-// does not guess what a client can hold: it lists what there is, and the
-// caller narrows the call — kinds, one component, target_version, same_minor.
-//
-// summary, releases, before_upgrade and the rest describe the range and stay
-// whole; only the change lists and their counts are narrowed.
-func (b *Briefing) Narrow(k map[string]bool) {
-	var lines []MoreLine
-	for _, l := range b.ChangesMore {
-		if l.Kind == "important_fixes" && !k["important_fixes"] {
-			continue
-		}
-		if len(k) == 0 || k[l.Kind] {
-			lines = append(lines, l)
-		}
-	}
-	b.ChangesMore = lines
-	if len(k) == 0 {
-		return
-	}
-	var ch []Change
-	for _, c := range b.Changes {
-		if k[c.Kind] {
-			ch = append(ch, c)
-		}
-	}
-	b.Changes = ch
-	for kind := range b.ChangesOmitted {
-		if !k[kind] {
-			delete(b.ChangesOmitted, kind)
-		}
-	}
-	if len(b.ChangesOmitted) == 0 {
-		b.ChangesOmitted = nil
-	}
 }

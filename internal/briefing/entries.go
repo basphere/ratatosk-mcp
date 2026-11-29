@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/basphere/ratatosk-mcp/internal/advisory"
 	"github.com/basphere/ratatosk-mcp/internal/release"
 	"github.com/basphere/ratatosk-mcp/internal/version"
 )
@@ -21,6 +22,7 @@ type Change struct {
 	// grade was found in what was read — absent and null mean different things.
 	Severity        json.RawMessage   `json:"severity,omitempty"`
 	Advisories      []string          `json:"advisories,omitempty"`
+	AdvisoryOwner   json.RawMessage   `json:"advisory_owner,omitempty"` // see ownerOf
 	Affects         *release.Attr     `json:"affects,omitempty"`
 	ActionRequired  string            `json:"action_required,omitempty"`
 	AlsoRequired    string            `json:"also_required,omitempty"`
@@ -44,7 +46,7 @@ func newBriefChange(ver string, c release.Change, key string) Change {
 		ActionRequired: strOf(c.ActionRequired), AlsoRequired: strOf(c.AlsoRequired),
 		NoDowngrade: attrOf(c.NoDowngrade), RemovedIn: attrOf(c.RemovedIn),
 		SecurityUnclear: c.SecurityUnclear, SilentFailure: c.SilentFailure,
-		Later: c.Later, advKey: key,
+		Later: c.Later, advKey: key, AdvisoryOwner: ownerOf(c),
 	}
 	if rs := attrOf(c.RegressionSince); rs != nil {
 		rr := *rs
@@ -65,6 +67,95 @@ func newBriefChange(ver string, c release.Change, key string) Change {
 	return bc
 }
 
+// ownerOf is a briefing's advisory_owner for change c (1.3.0): /v2's value as
+// it came, on a security change, and nothing when /v2 sent none. /v2 sends it
+// on a security change with advisory ids only — "this_project",
+// "dependency", "mixed", or null when the owner is not known — so a briefing
+// leaves it out where /v2 does: on a security change citing no advisory id,
+// and on every change from a server older than the field. It is never made up
+// here; an entry that stands for backports (also_in) carries the values of the
+// change it was built from and of those backports put together (foldOwners).
+//
+// Why (the owner, 2026-11-28): containerd v2.2.10 has 24 security changes, 15
+// of them Go standard library fixes, and a field agent could not tell from the
+// cluster which of them reach it — its report's "could not verify" filled up
+// with them (docs/eval/mcp-field-review-2026-11-29/plan.md in the ratatosk app
+// repository).
+func ownerOf(c release.Change) json.RawMessage {
+	if c.Kind != "security" || len(c.AdvisoryOwner) == 0 {
+		return nil
+	}
+	return c.AdvisoryOwner
+}
+
+// ownerForCount is c's advisory_owner as the advisory count takes it (see
+// [advisory.UngradedWhy]): only "dependency" says the grade is left out on
+// purpose.
+func ownerForCount(c release.Change) advisory.Owner {
+	switch string(ownerOf(c)) {
+	case "":
+		return advisory.OwnerNotSent
+	case `"dependency"`:
+		return advisory.OwnerDependency
+	}
+	return advisory.OwnerOther
+}
+
+// ownerWords are the values of advisory_owner besides null that /v2 sends.
+var ownerWords = []string{"this_project", "dependency", "mixed"}
+
+// foldOwners is the advisory_owner of an entry whose also_in names backports:
+// rep is the value of the change the entry was built from, backports those of
+// the backports (ownerOf; one that sent none is not in the list). The values
+// found are put together: one value is that value, two different ones are
+// "mixed", only null is null (not known — so null gives way to a value another
+// release has), and no value at all leaves the field out, as each change did.
+// The changes of one release folded under the entry are not read here: each
+// has its own line in changes_more with its own value. The counts and the
+// folding do not move with it.
+//
+// A word that is not one of ownerWords, or anything that is neither a string
+// nor null, stops the fold and the entry keeps rep as it came: the briefing
+// passes /v2's words on unchecked, and cannot tell what a word it does not
+// know means put together with another.
+//
+// Why (the owner, 2026-11-29): the entry carried the first change's value
+// alone. On ratatosk.io's data that day, 35 of the 354 advisory groups that
+// sit on two or more releases had different values on different releases, all
+// 35 null on some and a value on the others (dependency 23, this_project 12):
+// an entry built from a release with null said "not known" where its backport
+// said whose it was. None had two different values.
+func foldOwners(rep json.RawMessage, backports []json.RawMessage) json.RawMessage {
+	word, null := "", false
+	for _, raw := range append([]json.RawMessage{rep}, backports...) {
+		if len(raw) == 0 {
+			continue
+		}
+		var v any
+		if json.Unmarshal(raw, &v) != nil {
+			return rep
+		}
+		switch w, isString := v.(string); {
+		case v == nil:
+			null = true
+		case !isString || !slices.Contains(ownerWords, w):
+			return rep
+		case word == "":
+			word = w
+		case w != word:
+			word = "mixed"
+		}
+	}
+	switch {
+	case word != "":
+		out, _ := json.Marshal(word)
+		return out
+	case null:
+		return json.RawMessage("null")
+	}
+	return nil
+}
+
 // MoreLine is one entry of changes_more (1.2.0): a change that did not fit in
 // changes, in one line. Severity is present on security lines only, null there
 // when no grade was found, as in changes. ActionRequired, AlsoRequired and
@@ -81,6 +172,7 @@ type MoreLine struct {
 	Kind           string          `json:"kind"`
 	Title          string          `json:"title"`
 	Severity       json.RawMessage `json:"severity,omitempty"`
+	AdvisoryOwner  json.RawMessage `json:"advisory_owner,omitempty"` // 1.3.0, as in changes (see ownerOf)
 	Affects        *lineAttr       `json:"affects,omitempty"`
 	ActionRequired bool            `json:"action_required,omitempty"`
 	AlsoRequired   bool            `json:"also_required,omitempty"`
@@ -102,7 +194,7 @@ type lineAttr struct {
 
 func lineOf(c Change) MoreLine {
 	said := func(a *release.Attr) bool { return a != nil && (a.Status == "stated" || a.Status == "inferred") }
-	l := MoreLine{Version: c.Version, ID: c.ID, Kind: c.Kind, Title: c.Title, Severity: c.Severity, AlsoIn: c.AlsoIn,
+	l := MoreLine{Version: c.Version, ID: c.ID, Kind: c.Kind, Title: c.Title, Severity: c.Severity, AdvisoryOwner: c.AdvisoryOwner, AlsoIn: c.AlsoIn,
 		ActionRequired: c.ActionRequired != "", AlsoRequired: c.AlsoRequired != "", NoDowngrade: said(c.NoDowngrade)}
 	if c.Affects != nil {
 		l.Affects = &lineAttr{Text: c.Affects.Text, Status: c.Affects.Status}

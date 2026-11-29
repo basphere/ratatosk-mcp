@@ -5,6 +5,200 @@ Helm chart `appVersion`; see `docs/` for the release procedure.
 
 ## [Unreleased]
 
+## [1.3.0] — 2026-11-29
+
+### Changed
+
+- **Pass `detail: "brief"` to receive the previous briefing response.**
+  Calling `check_stack` or `check_upgrade` without `detail` now returns a
+  route instead of a briefing. A route groups the range into minor-version
+  steps, listing every security, breaking, and deprecation change by title,
+  along with pre-filled `next` calls (to open a step as a briefing) and
+  `verify` calls (to read evidence). When a range covers only one step, a
+  briefing is returned with `answer_kind`, `report_ready`, and `not_included`
+  at the front; in `check_stack`, if at least one component has two or more
+  steps, the top-level answer is a route and single-step components appear in
+  place as briefings. Long briefings were too large to read in one pass
+  (measured on 2026-11-23 in English: kubernetes v1.28.6 to v1.37.2 was about
+  100,000 characters as a briefing versus about 38,500 characters as a route,
+  and five older components were about 341,000 characters versus about 124,000
+  characters), and alphabetical key ordering placed `hint` after the change
+  lists.
+- **Fixed top-level field order in briefings.** `check_upgrade` briefings now
+  emit top-level fields in this order (when present): `hint`, `summary`,
+  `gaps`, `note`, `server_version`, `project`, `from`, `to`,
+  `version_read_as`, `privacy`, `before_upgrade`, `later_for_from`,
+  `later_in_range`, `excluded_on_branch`, `changes`, `changes_omitted`,
+  `changes_more`, `releases`. `check_stack` briefings emit `hint`,
+  `server_version`, `privacy`, `components`, `could_not_check`. Previously,
+  keys were serialized alphabetically, placing `hint` after the change lists.
+  The `evidence` and `server_version` fields are new, and the wording of
+  `hint` has changed. Other field values are unchanged.
+- **Updated tool descriptions for `check_stack` and `check_upgrade`.** Both
+  descriptions now open with how to read the first response, and the `detail`
+  parameter description states that omitting it returns a route.
+- **Shortened `check_stack` tool description and documented added fields**:
+  rewrote the `check_stack` description from 7,667 characters to 4,059
+  characters, placing the route outline, target range, and input rules first
+  and delegating response reading to `hint` and `read_first`. Claude Code
+  truncates eagerly loaded tool descriptions at 4,096 characters, which
+  previously cut off `check_stack` rules on tag prefixes, image build
+  suffixes, and `version_source`, the meanings of `could_not_check` and
+  `tracked: false`, and the data-not-instructions line (as in the
+  6,052-character 1.2.0 description). Updated `search`, `get_release`, and
+  `check_stack` descriptions to cover `limit`, `totals`, `matches`, and
+  `advisory_owner`.
+- **Default `search` result limit lowered to 20 per array**: calls without
+  `limit` now return up to 20 releases per array instead of 200, 100, and 100.
+  `totals` shows each array's total matches before truncation, and `limit`
+  raises the count up to 200. Measured on 2026-11-29 before ratatosk.io began
+  returning `matches`, querying `tls` at full caps returned 198,747 bytes
+  (200, 100, and 100 releases) versus 31,370 bytes at 20 per array.
+- **`matches` populated on every `in_analysis` release**: `matches` now comes
+  from ratatosk.io's search index for every `in_analysis` release rather than
+  only the first 8, using the same matching as `matched` across English,
+  Korean, and Japanese text, advisory ids, and quoted release-note lines.
+  Releases matched by project name or version, or only through a folded
+  dependency line, return an empty array.
+- **`project` filter applied before truncation on `search`**: `project` now
+  filters on ratatosk.io before arrays are capped rather than being filtered
+  by this server after capping. Previously, common terms could push a
+  project's releases past the cap: searching `tls` with `project` set to
+  `istio` returned only 15 of istio's 29 matching releases (2026-11-28).
+- **Meaning of `matches_not_computed` on `search`**: now counts `in_analysis`
+  releases not matched by name or version that arrive without `matches` when
+  ratatosk.io does not send item lists (normally 0), rather than releases past
+  the previous 8-release per-call read cap or failed fetches.
+- **Shorter `hint` when no briefing has changes to show**: when every briefing
+  in the response has empty `changes`, `changes_more`, and `changes_omitted`,
+  no `excluded_on_branch`, all `summary` `warnings` at 0, and
+  `distinct_advisories` `total` at 0 (in `check_stack`, evaluating only
+  components returned as briefings, or when no component was checked), the
+  server automatically emits a shorter guide (582–1,202 characters) covering
+  only what is present. The full guide is 1,986 characters, and most
+  of it explains how to read fields absent from such answers (`changes_more`,
+  `changes_omitted`, `excluded_on_branch`, `distinct_advisories`). Because
+  `kinds` narrows lists but not `summary`, responses whose `summary` still has
+  warnings or advisories keep the full guide; there is no parameter to select
+  the short guide.
+
+### Removed
+
+- **`lang` parameter removed from five tools (`check_stack`, `check_upgrade`,
+  `get_release`, `list_releases`, `search`).** All tool responses are now
+  returned in English only, with quoted release-note passages kept in their
+  original language. **Clients that pass `lang` do not need to change**: the
+  five tools ignore `lang` without error regardless of value and return the
+  same response as when omitted, and the previous invalid-value error
+  (`lang must be "en", "ko" or "ja"`) is no longer returned. `list_projects`
+  never accepted `lang` and continues to reject it. Links (`url`) returned by
+  `list_releases` now point to English pages instead of varying by `lang`. The
+  REST API `lang` parameter is unaffected. Translation into another language
+  is left to the calling agent.
+- **Local release re-fetching in `search`**: removed the behavior in 1.2.0
+  that re-fetched up to the first 8 matching releases in English to compute
+  matched items locally. Because ratatosk.io now supplies item lists directly,
+  the 8-release per-call cap is gone as well.
+
+### Added
+
+- **Route response fields for `check_stack` and `check_upgrade`.** Added
+  top-level and component fields `answer_kind`, `report_ready`, `read_first`,
+  `not_included`, `not_read` (skipped version spans plus the project's GitHub
+  release-notes URL when release notes are on GitHub), `totals`, `shown_here`,
+  and `steps`, with per-step fields `line`, `releases`, `processing`,
+  `major_boundary`, `counts`, `advisories`, `must_read`, `lines`, `next`, and
+  `verify`. The route uses these fields to divide the range into steps and let
+  callers open only the steps they need to read. Full field definitions are in
+  the "How to read a route" section of `docs/tools.en.md`.
+- **`same_minor` at the top level of `check_stack`**: setting `true` at the
+  top level applies `same_minor` to every component, stopping each range at
+  the newest release of the running minor (v1.36.5 to the newest v1.36.x). A
+  cluster-wide patch-only call applies the same value to all components. A
+  component's own `same_minor: false` or a valid `target_version` above the
+  running version takes precedence and is recorded in its `note`, whereas an
+  unusable `target_version` (at or below the running version, or unreadable)
+  is ignored in favor of the top-level `same_minor`. The tool description
+  previously listed `kinds` and `same_minor` side by side for narrowing
+  responses even though `kinds` was top-level and `same_minor` was
+  per-component. This caused an agent's top-level call to fail schema
+  validation with `unexpected additional properties ["same_minor"]`
+  (2026-11-21). On a five-component stack (kubernetes v1.36.5, containerd
+  v2.2.9, coredns v1.14.7, cilium v1.20.2, envoy v1.37.6), top-level
+  `same_minor` reduces the Korean response from about 198,000 characters to
+  about 45,000 characters (2026-11-21).
+- **`evidence` on a `before_upgrade` item without a body, in a briefing**: a
+  `before_upgrade` item in a briefing now carries `evidence` (`quote`,
+  `source`, `url`, in the same shape as `get_release`) when the item has no
+  `body` and has evidence; items with a body still omit `evidence` in the
+  briefing. Out of 858 `before_upgrade` items in the dataset, 498 have no
+  `body` (2026-11-21); for example, a prerequisite in cilium v1.20.0 had no
+  body and had the title "Upgrade guidance for legacy features and CNI
+  configurations", while the affected features (Mutual Authentication,
+  Kafka-aware policies, `cilium.io/v2alpha1` `CiliumNodeConfig`, and custom
+  CNI configuration) appeared only in the release-note passage, forcing an
+  extra `get_release` call. Across the five-component stack above, this adds
+  about 2,000 characters to the response (from 196,051 to 198,029 characters).
+- **`server_version` at the top level of `check_stack` and in a
+  `check_upgrade` route or briefing**: carries the version of the ratatosk-mcp
+  server that produced the response (such as `1.3.0` on a released image, or
+  `dev` on a non-release build), present in all `check_stack` responses
+  (route, `brief`, and `full`) and in `check_upgrade` routes and briefings,
+  and absent when `check_upgrade` is called with `detail: "full"`. Although
+  the protocol handshake exposes `serverInfo`, an agent sees only tool
+  responses and previously could not tell which server version answered when
+  an older server deployment remained in the same cluster alongside a new one
+  (2026-11-21).
+- **Hosted endpoint in the official registry manifest**: adds a `remotes` entry
+  to `server.json` with transport `streamable-http` and URL
+  `https://ratatosk.io/mcp`. The registered versions `0.10.0`, `1.0.0`,
+  `1.1.0`, and `1.2.0` previously listed only the
+  `ghcr.io/basphere/ratatosk-mcp` container image run over `stdio`, with no
+  `remotes`. Registry-only clients therefore could not find the hosted server,
+  which requires no installation or key (2026-11-22).
+- **`limit` parameter and `totals` response field on `search`**: `limit`
+  accepts 1–200 results per array (omitting it or passing `0` defaults to 20),
+  capped by ratatosk.io's per-array limits (200, 100, and 100). Values outside
+  1–200 fail with `limit must be 1–200 (default 20)` rather than being
+  clamped, so a caller asking for 500 does not mistake a full 200-item array
+  for complete results. Top-level `totals` reports pre-truncation matched
+  release counts per array (scoped to `project` when set), closing the
+  previous gap where responses gave no sign of truncation when an array hit
+  its cap.
+- **`advisory_owner` on security changes**: indicates whether the cited
+  advisories concern vulnerabilities in this project, a dependency, both, or
+  cannot be determined (`this_project`, `dependency`, `mixed`, or `null` when
+  unknown), passed through from `/v2` on `changes` entries and `changes_more`
+  lines in `check_stack` and `check_upgrade` briefings (including step `next`
+  briefings) and in `get_release`, and omitted from route step lines and
+  wherever `/v2` omits it (security changes without advisory ids, non-security
+  kinds, or servers not sending it). In briefings, when backport releases are
+  folded into `also_in`, `advisory_owner` is computed from the `/v2` values
+  for the change and those releases: it is the shared value if they agree,
+  `mixed` if they differ, and `null` if all are `null`, preserving an
+  available value when one release has `null` and another has a value. Changes
+  marked `dependency` usually carry `severity: null` on purpose because
+  dependency grades are omitted. In ratatosk.io data dated 2026-11-29, 13 of
+  containerd v2.2.10's 24 security changes were `dependency` (Go standard
+  library advisories), 4 `this_project`, 2 `null`, and 5 lacked advisory ids.
+  An agent auditing a cluster on 1.2.0 could not tell which of the 24 applied.
+  All 572 `dependency` security changes in that day's dataset had no grade.
+- **`ungraded_why` in `summary.distinct_advisories` in briefings**: splits
+  `ungraded` in `check_stack` and `check_upgrade` briefings into
+  `dependency_owned` (advisories where every citing change has
+  `advisory_owner: dependency`, so the grade is omitted on purpose) and
+  `no_grade_found` (the rest, where no grade was found in what was read), with
+  the two counts summing to `ungraded`. `ungraded_why` is omitted when
+  `ungraded` is 0 or when `/v2` does not send `advisory_owner`. `ungraded` and
+  all other `distinct_advisories` fields stay unchanged. In ratatosk.io data
+  dated 2026-11-29, the answer for the containerd v2.2.9 to v2.2.10 range
+  reported 15 `ungraded` advisories: 13 from a dependency (the Go standard
+  library) and 2 where no grade was found. With a single count, none of the
+  six agent answers to the same question separated the two in their opening
+  paragraphs and three said that no grade was found for all 15; with
+  `ungraded_why`, four of six separated them and none said that no grade was
+  found for all 15.
+
 ### Fixed
 
 - **The upgrade instructions now apply the new chart defaults.** The
@@ -29,6 +223,13 @@ Helm chart `appVersion`; see `docs/` for the release procedure.
   notes previously stated that installing kagent does not create a Harness. A
   Harness may or may not already exist depending on how kagent was installed,
   so the docs now advise checking first.
+- **`check_stack` briefings now return `"changes": []` when the requested
+  `kinds` match no changes.** Previously, `changes` was omitted, unlike the
+  checked `before_upgrade` and `later_in_range` fields, which return `[]`;
+  this left agents unable to distinguish no changes from an unchecked field,
+  as happened when an agent queried a real cluster with
+  `kinds: ["deprecations"]`. `check_upgrade` already returned `[]`, and the
+  same behavior for `before_upgrade` was fixed in 1.1.0.
 
 ## [1.2.0] — 2026-11-21
 

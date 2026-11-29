@@ -8,7 +8,7 @@
 
 ## 始める前に: Harness
 
-kagent 1.x はすべての Agent を **Harness** の上で実行します。Harness は、どのランタイムがエージェントを実行するか、どの Agent Substrate WorkerPool 上で動かすか、スナップショットをどこに保存するかを定めます。kagent のインストール方法によっては、Harness がクラスタにすでに存在する場合も、存在しない場合もあります。サンプルエージェントは Harness 名を参照するため、まず確認してください：
+kagent 1.x はすべての Agent を **Harness** の上で実行します。Harness は、どのランタイムがエージェントを実行するか、どの Agent Substrate WorkerPool 上で動かすか、スナップショットをどこに保存するかを定めます。kagent のインストール方法によっては、Harness がクラスタにすでに存在する場合も、存在しない場合もあります。サンプルエージェントは Harness 名を参照するため、まず確認してください。
 
 ```bash
 kubectl get harnesses.api.kagent.dev -n kagent
@@ -16,7 +16,7 @@ kubectl get harnesses.api.kagent.dev -n kagent
 
 一覧が空なら 1 つ作成してください。手順は kagent の
 [Agent harness](https://kagent.dev/docs/kagent/1.x/agents/agent-harness/) に
-あります。このエージェントには kagent ランタイムを使ってください:
+あります。このエージェントには kagent ランタイムを使ってください。
 
 ```yaml
 apiVersion: api.kagent.dev/v1alpha3
@@ -48,7 +48,7 @@ BASE=https://raw.githubusercontent.com/basphere/ratatosk-mcp/main/examples/kagen
 kubectl apply -f $BASE/ratatosk-deploy.yaml                # Deployment + Service（RBAC 不要）
 kubectl apply -f $BASE/1.x/ratatosk-remote-mcpserver.yaml  # kagent への登録
 curl -fsSLO $BASE/1.x/ratatosk-agent.yaml                  # 任意: サンプルエージェント ratatosk-agent
-# spec.harnessRef.name（仮の値 your-harness）を自分の Harness 名に直してから:
+# spec.harnessRef.name（仮の値 your-harness）を利用する Harness 名に書き換えてから:
 kubectl apply -f ratatosk-agent.yaml
 ```
 

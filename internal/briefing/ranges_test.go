@@ -3,7 +3,8 @@ package briefing
 // The 1.x regression harness: on real /v2/upgrade ranges, the briefing is the
 // 1.0.0 briefing plus summary.distinct_advisories (1.1.0) and what 1.2.0 adds
 // beside the 1.0.0 fields (changes_more, later_in_range,
-// excluded_on_branch, and before_upgrade in its 1.2.0 form), and nothing else.
+// excluded_on_branch, and before_upgrade in its 1.2.0 form) and 1.3.0 beside
+// an entry's (advisory_owner), and nothing else.
 //
 // Why it exists: the rule for 1.x is additive only — a 1.0.0 client must
 // never get a silently wrong or poorer answer. A 1.1.0 draft that also grouped
@@ -114,8 +115,8 @@ func withCaps(n int) (restore func()) {
 }
 
 // diffFrom100 compares Build with the frozen 1.0.0 one on one input
-// and says where they differ, "" when they do not (distinct_advisories and the
-// 1.2.0 fields aside). before_upgrade is set aside on both sides: 1.2.0
+// and says where they differ, "" when they do not (distinct_advisories, the
+// 1.2.0 fields and advisory_owner aside). before_upgrade is set aside on both sides: 1.2.0
 // answers it in a new form (UpgradeItem), and the fixtures carry none.
 func diffFrom100(docs []*release.Doc, fixed map[string]bool, running []int) string {
 	old, oldSettled := buildBriefing100(docs, fixed, running)
@@ -137,6 +138,13 @@ func diffFrom100(docs []*release.Doc, fixed map[string]bool, running []int) stri
 		}
 	}
 	cur.Upgrade, cur.ChangesMore, cur.LaterInRange, cur.ExcludedOnBranch, cur.folded = nil, nil, nil, nil, 0
+	// advisory_owner (1.3.0) is a field beside the 1.0.0 ones, passed on from
+	// /v2 as it came: taken off here, the entries must be 1.0.0's. The
+	// committed ranges carry none; whole answers from a /v2 that sends it do.
+	cur.Changes = slices.Clone(cur.Changes)
+	for i := range cur.Changes {
+		cur.Changes[i].AdvisoryOwner = nil
+	}
 	// warnings.critical_excluded_on_branch (1.2.0) is taken off the summary
 	// and the release rows; what is left must be 1.0.0's.
 	if _, ok := sum.Warnings[criticalExcludedKey]; ok {

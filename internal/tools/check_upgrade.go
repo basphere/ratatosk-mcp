@@ -26,23 +26,25 @@ func checkUpgradeDef() *mcp.Tool {
 	return &mcp.Tool{
 		Name:        "check_upgrade",
 		Annotations: &mcp.ToolAnnotations{Title: "What one upgrade brings", ReadOnlyHint: true},
-		Description: "Everything between the version you run (from, exclusive) and a target (to, inclusive; default " +
+		Description: upgradeRouteDescription + "Everything between the version you run (from, exclusive) and a target (to, inclusive; default " +
 			"the newest release on from's release line — a release line is a tag prefix such as flagd/ or lts-, not a " +
 			"minor version, so from v1.36.5 the default reaches v1.37.x; same_minor:true stops at the newest patch of " +
 			"from's minor), computed BY THE SERVER: from and to are sent upstream. To keep " +
 			"running versions on your side, use check_stack instead — it compares locally and sends only project " +
-			"slugs. Returns a briefing (detail:\"brief\", default) in the same form as one check_stack component (the " +
+			"slugs. Returns a briefing (detail:\"brief\") in the same form as one check_stack component (the " +
 			"fields are described there), or " +
 			"every release in range verbatim (detail:\"full\"); kinds keeps the changes of those kinds. Read before_upgrade of every release in range — " +
 			"prerequisites and upgrade guides usually sit on the release that starts a new minor. Every security, breaking " +
-			"and deprecation change that changes_omitted counts has its line in changes_more; the briefing carries no evidence quotes, so read the body " +
+			"and deprecation change that changes_omitted counts has its line in changes_more; the briefing carries no evidence quotes " +
+			"(only a before_upgrade item without a body has its own), so read the body " +
 			"and evidence of the entries you report with get_release(project, version, changes:[id, …]). A security " +
 			"change whose advisories from's own branch already fixed at or below from is left out and counted in " +
 			"excluded_on_branch, as check_stack does; if the releases that tell cannot be read, nothing is left out " +
 			"and note says so. An image build suffix on from is read off as in check_stack (version_read_as). gaps lists " +
 			"neighbouring versions whose numbers skip (e.g. v3.5.32 then v3.6.7): releases in between may exist that " +
 			"were not analyzed, so check their release notes yourself. later_for_from is " + laterNote("the from version") +
-			" later_in_range lists the same for every release in range. " + DataNote,
+			" later_in_range lists the same for every release in range. A briefing names the server that built it in " +
+			"server_version. " + DataNote,
 		InputSchema: toolSchema[checkUpgradeArgs]("kinds"),
 	}
 }
@@ -51,8 +53,7 @@ type checkUpgradeArgs struct {
 	Project   string     `json:"project" jsonschema:"project slug, e.g. etcd"`
 	From      string     `json:"from" jsonschema:"the version you run now (exclusive), as the project publishes it"`
 	To        string     `json:"to,omitempty" jsonschema:"target version (inclusive); omit for the newest release on the same release line (a tag prefix such as flagd/ or lts-, not a minor: from v1.36.5 that reaches v1.37.x — use same_minor to stay on v1.36.x)"`
-	Detail    string     `json:"detail,omitempty" jsonschema:"brief (default) or full (every release in range verbatim)"`
-	Lang      string     `json:"lang,omitempty" jsonschema:"en (default), ko or ja"`
+	Detail    string     `json:"detail,omitempty" jsonschema:"omit for a route (steps naming every security, breaking and deprecation change by title, with next and verify calls); brief: the whole range as one briefing; full: every release in range verbatim"`
 	Kinds     stringList `json:"kinds,omitempty" jsonschema:"only changes of these kinds: with brief any of security, breaking, deprecations, important_fixes; with full any of the seven kinds (folded lines are then left out). Omit for every kind"`
 	SameMinor bool       `json:"same_minor,omitempty" jsonschema:"true: stop at the newest release of from's minor (v1.36.5 → the newest v1.36.x) instead of the newest on its release line; not together with to"`
 }
@@ -64,10 +65,6 @@ func (h *handlers) checkUpgradeTool(ctx context.Context, req *mcp.CallToolReques
 		return errResult(fmt.Errorf("project and from are required (from = the version you run now)")), nil, nil
 	}
 	full, err := detailArg(args.Detail)
-	if err != nil {
-		return errResult(err), nil, nil
-	}
-	lang, err := langArg(args.Lang)
 	if err != nil {
 		return errResult(err), nil, nil
 	}
@@ -121,7 +118,7 @@ func (h *handlers) checkUpgradeTool(ctx context.Context, req *mcp.CallToolReques
 			notes = append(notes, sameMinorNote(from, releaseline.NewestOnLine(rows, from)))
 		}
 	}
-	raw, err := h.api.UpgradeRaw(ctx, args.Project, from, to, lang)
+	raw, err := h.api.UpgradeRaw(ctx, args.Project, from, to, answerLang)
 	if err != nil {
 		return errResult(err), nil, nil
 	}
@@ -189,7 +186,7 @@ func (h *handlers) checkUpgradeTool(ctx context.Context, req *mcp.CallToolReques
 	fromKey := version.NormalizeVersion(up.From)
 	fixed, err := map[string]bool(nil), listErr
 	if err == nil {
-		fixed, err = h.fixedOnBranch(ctx, rows, up.From, lang)
+		fixed, err = h.fixedOnBranch(ctx, rows, up.From)
 	}
 	if err != nil {
 		fixed = nil
@@ -207,7 +204,11 @@ func (h *handlers) checkUpgradeTool(ctx context.Context, req *mcp.CallToolReques
 		"summary": b.Summary,
 		"gaps":    gaps,
 		"privacy": "from and to were sent to the server (/v2/upgrade); use check_stack to keep versions on your side",
-		"hint":    briefing.Hint(kindSet),
+		"hint": briefing.AnswerHint(kindSet, []*briefing.Briefing{&b},
+			briefing.Outside{Later: len(up.LaterForFrom) > 0, Gaps: len(gaps) > 0}),
+		// Not on detail:"full": that answer is /v2's own document, and this
+		// server adds to it only what the call made necessary.
+		"server_version": h.version,
 	}
 	if readAs != "" {
 		out["version_read_as"] = readAs
@@ -236,8 +237,7 @@ func (h *handlers) checkUpgradeTool(ctx context.Context, req *mcp.CallToolReques
 	if b.ExcludedOnBranch != nil {
 		out["excluded_on_branch"] = b.ExcludedOnBranch
 	}
-	res, err := jsonResult(out)
-	return res, nil, err
+	return h.upgradeAnswer(out, args, &b, docs)
 }
 
 // joinNotes joins the non-empty notes with "; ".

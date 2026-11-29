@@ -17,7 +17,7 @@
 
 네 가지 방식 모두 계정이나 API 키 없이 동일한 도구 6개와 공개 데이터를 제공하며, 실행 방식에 따라 아래 세 가지가 달라집니다.
 
-- **실행 중인 버전의 전달 범위**: 설치형에서 `check_stack`을 호출하면 사용자 환경의 프로세스 안에서 버전 비교가 끝나므로 실행 중인 버전이 인프라 밖으로 나가지 않습니다. 호스팅에서는 버전이 서버 메모리를 거쳐 처리되지만 어떤 로그에도 기록되지 않습니다.
+- **실행 중인 버전의 전달 범위**: 설치형에서 `check_stack`을 호출하면 사용자가 직접 실행한 MCP 서버 안에서 버전 비교가 끝나므로 실행 중인 버전이 사용자 인프라 밖으로 나가지 않습니다. 호스팅에서는 버전이 서버 메모리를 거쳐 처리되지만 어떤 로그에도 기록되지 않습니다.
 - **적용되는 요청 한도**: 호스팅은 호출자마다 분당 60회의 MCP 요청을 허용하며, 서버가 업스트림 API를 호출하는 한도는 호스팅 이용자 전체가 공유합니다. 설치형은 실행 환경의 공인 IP를 기준으로 업스트림 API 한도(IP당 분당 1200회)를 적용받습니다.
 - **감사 스트림 기록 여부**: 도구 호출 내역을 남기는 감사 스트림은 설치형에서만 사용할 수 있습니다.
 
@@ -73,7 +73,7 @@ curl -s -X POST https://ratatosk.io/mcp \
 
 ```
 event: message
-data: {"jsonrpc":"2.0","id":1,"result":{…,"serverInfo":{"name":"ratatosk","version":"1.2.0"}}}
+data: {"jsonrpc":"2.0","id":1,"result":{…,"serverInfo":{"name":"ratatosk","version":"1.3.0"}}}
 ```
 
 Claude Code에서는 `claude mcp list` 명령의 출력 결과로 연결 상태를 확인합니다.
@@ -91,13 +91,13 @@ ratatosk: https://ratatosk.io/mcp (HTTP) - ✔ Connected
 
 호스팅 엔드포인트에서는 `check_stack`에 전달한 실행 중인 버전 목록이 서버 메모리를 거쳐 처리되지만, 요청 내용은 어디에도 기록되지 않습니다.
 
-- MCP 서버 로그에는 서버 시작 줄과 업스트림 오류 줄만 남고 정상 요청은 기록되지 않으며, 오류 줄에도 요청 인자 값은 포함되지 않습니다.
-- MCP 서버는 MCP 메서드, 도구 이름, 처리 결과별로 요청 수를 기록합니다. 이때 라타토스크의 시스템 자체 점검이나 시험 호출을 사용자 호출과 구분하기 위해 `MCP_SELF_CALLERS`로 지정한 자체 호출 여부만 나누어 함께 세며, 도구별로는 호출에 걸린 시간과 응답 크기, 업스트림에 보낸 요청 수를 개별 호출이 아닌 합계로만 남깁니다. 인자나 주소, 세션은 기록하지 않습니다. 자세한 내용은 [지표](#지표) 절을 참고합니다.
+- MCP 서버 로그에는 서버 시작 로그와 업스트림 오류 로그만 남고 정상 요청은 기록되지 않으며, 오류 로그에도 요청 인자 값은 포함되지 않습니다.
+- MCP 서버는 MCP 메서드, 도구 이름, 처리 결과별로 요청 수를 기록합니다. 이때 Ratatosk의 시스템 자체 점검이나 테스트 호출을 일반 사용자 호출과 구분하기 위해 `MCP_SELF_CALLERS`로 지정한 자체 호출 여부만 나누어 함께 집계하며, 도구별로는 호출에 걸린 시간과 응답 크기, 업스트림에 보낸 요청 수를 개별 호출이 아닌 합계로만 남깁니다. 인자나 주소, 세션은 기록하지 않습니다. 자세한 내용은 [지표](#지표) 절을 참고합니다.
 - 업스트림 API 요청 로그는 호출자가 `traceparent`를 전달한 경우에만 한 줄을 남기며, 경로와 쿼리 없이 정규화된 엔드포인트 라벨과 `trace_id`만 기록합니다.
 - 서버 앞단의 접근 로그에서는 쿼리 문자열을 제거합니다. 슬러그나 버전이 경로에 들어가는 `/v2/releases/…`·`/v2/upgrade/…` 경로는 앞부분만 남기고 IP는 가립니다. 요청 본문은 기록하지 않습니다. 접근 로그는 서버 안에서 7일 이내에 순환 삭제되며, 사본은 운영자의 중앙 로그 저장소에 전송되어 그곳에서도 7일간 보관됩니다.
 - 도구 호출 내역을 남기는 감사 스트림은 호스팅 환경에서 비활성화되어 있으며 앞으로도 켜지 않습니다.
 
-다만 Ratatosk가 통제할 수 없는 구간이 하나 있습니다. ratatosk.io 앞단에는 Cloudflare가 있고 TLS 암호화를 해제했다가 다시 암호화해 중계하므로, 호스팅 `check_stack` 호출에 담긴 버전을 포함해 요청 내용 전체가 전송 중에 Cloudflare를 지나며 그 처리는 Cloudflare의 정책을 따릅니다. 보안 요건상 버전 정보가 이 구간을 지나면 안 되는 환경에서는 `check_stack`에 넘긴 버전이 로컬 프로세스 밖으로 나가지 않는 설치형을 사용합니다.
+다만 Ratatosk가 통제할 수 없는 구간이 하나 있습니다. ratatosk.io 앞단에는 Cloudflare가 있고 TLS 암호화를 해제했다가 다시 암호화해 중계하므로, 호스팅 `check_stack` 호출에 담긴 버전을 포함해 요청 내용 전체가 전송 중에 Cloudflare를 지나며 그 처리는 Cloudflare의 정책을 따릅니다. 보안 요건상 버전 정보가 이 구간을 지나면 안 되는 환경에서는 `check_stack`에 넘긴 버전이 사용자 인프라 밖으로 나가지 않는 설치형을 사용합니다.
 
 ## 로컬 (stdio)
 
@@ -106,10 +106,10 @@ stdio는 MCP 클라이언트가 서버를 자식 프로세스로 직접 띄우�
 ### Claude Code
 
 ```bash
-claude mcp add ratatosk -- docker run -i --rm ghcr.io/basphere/ratatosk-mcp:1.2.0
+claude mcp add ratatosk -- docker run -i --rm ghcr.io/basphere/ratatosk-mcp:1.3.0
 ```
 
-이미지 태그 자리에는 `1.2.0` 대신 원하는 [릴리스 태그](https://github.com/basphere/ratatosk-mcp/releases)를 지정할 수 있으며, 항상 최신 릴리스를 따라가려면 `latest`를 사용합니다([버전 고정](#버전-고정) 참고).
+이미지 태그 자리에는 `1.3.0` 대신 원하는 [릴리스 태그](https://github.com/basphere/ratatosk-mcp/releases)를 지정할 수 있으며, 항상 최신 릴리스를 따라가려면 `latest`를 사용합니다([버전 고정](#버전-고정) 참고).
 
 ### Claude Desktop
 
@@ -120,7 +120,7 @@ Claude Desktop은 CLI 대신 설정 파일(`claude_desktop_config.json`)로 MCP 
   "mcpServers": {
     "ratatosk": {
       "command": "docker",
-      "args": ["run", "-i", "--rm", "ghcr.io/basphere/ratatosk-mcp:1.2.0"]
+      "args": ["run", "-i", "--rm", "ghcr.io/basphere/ratatosk-mcp:1.3.0"]
     }
   }
 }
@@ -130,15 +130,15 @@ Claude Desktop은 CLI 대신 설정 파일(`claude_desktop_config.json`)로 MCP 
 
 ### 기타 stdio 클라이언트
 
-아래 클라이언트들은 모두 동일한 `docker run -i --rm ghcr.io/basphere/ratatosk-mcp:1.2.0` 명령을 실행하며, 설정을 등록하는 위치만 다릅니다.
+아래 클라이언트들은 모두 동일한 `docker run -i --rm ghcr.io/basphere/ratatosk-mcp:1.3.0` 명령을 실행하며, 설정을 등록하는 위치만 다릅니다.
 
 | 클라이언트 | 등록 위치 및 설정 방법 |
 |---|---|
 | ChatGPT 데스크톱 앱 | 설정 → MCP servers → Add server에서 STDIO를 선택하고 명령 입력 (Codex와 `~/.codex/config.toml` 설정 공유, [공식 설명서](https://learn.chatgpt.com/docs/extend/mcp)) |
-| Codex | 설정 파일 `~/.codex/config.toml`의 `[mcp_servers.ratatosk]`에 `command = "docker"`, `args = ["run", "--rm", "-i", "ghcr.io/basphere/ratatosk-mcp:1.2.0"]`, `startup_timeout_sec = 60`(첫 실행 시 이미지 다운로드 대기 시간) 추가 |
+| Codex | 설정 파일 `~/.codex/config.toml`의 `[mcp_servers.ratatosk]`에 `command = "docker"`, `args = ["run", "--rm", "-i", "ghcr.io/basphere/ratatosk-mcp:1.3.0"]`, `startup_timeout_sec = 60`(첫 실행 시 이미지 다운로드 대기 시간) 추가 |
 | Gemini CLI | 설정 파일 `~/.gemini/settings.json`에 위 Claude Desktop과 동일한 `mcpServers` 블록 추가 |
 | Antigravity | 설정 파일 `~/.gemini/config/mcp_config.json`에 위 Claude Desktop과 동일한 `mcpServers` 블록 추가 |
-| Grok Build | `grok mcp add ratatosk -- docker run -i --rm ghcr.io/basphere/ratatosk-mcp:1.2.0` |
+| Grok Build | `grok mcp add ratatosk -- docker run -i --rm ghcr.io/basphere/ratatosk-mcp:1.3.0` |
 
 ChatGPT 웹 버전과 grok.com은 로컬 컴퓨터의 명령을 실행할 수 없고 원격 URL로만 연결하므로 호스팅 엔드포인트를 사용합니다.
 
@@ -157,7 +157,7 @@ stdio를 지원하는 다른 MCP 클라이언트에서도 동일하게 빌드한
 
 ```bash
 claude mcp list
-# ratatosk: docker run -i --rm ghcr.io/basphere/ratatosk-mcp:1.2.0 - ✔ Connected
+# ratatosk: docker run -i --rm ghcr.io/basphere/ratatosk-mcp:1.3.0 - ✔ Connected
 ```
 
 연결 상태가 확인되면 에이전트에게 아래와 같이 질문해 동작을 시험합니다.
@@ -194,7 +194,7 @@ kubectl get pods -l app.kubernetes.io/name=ratatosk-mcp
 
 ```bash
 kubectl logs deploy/ratatosk-mcp
-# {"time":"…","level":"INFO","msg":"listening","service":"mcp","transport":"http","addr":":8080/mcp","mode":"stateful","upstream":"https://ratatosk.io","version":"1.2.0","rate_limit":"off","max_inflight":"off"}
+# {"time":"…","level":"INFO","msg":"listening","service":"mcp","transport":"http","addr":":8080/mcp","mode":"stateful","upstream":"https://ratatosk.io","version":"1.3.0","rate_limit":"off","max_inflight":"off"}
 ```
 
 포트 포워딩을 열어 헬스 체크 엔드포인트까지 확인하려면 아래 명령을 실행합니다.
@@ -297,10 +297,7 @@ helm install ratatosk-mcp ./ratatosk-mcp/charts/ratatosk-mcp \
   --namespace kagent --set kagent.enabled=true --set kagent.harness=<Harness 이름>
 ```
 
-차트는 클러스터의 1.x API를 보고 1.x 객체를 만듭니다. `kagent.harness`가
-없으면 서버와 RemoteMCPServer만 설치하고 에이전트는 건너뛰며, 설치 후
-안내(NOTES)에 나중에 추가하는 방법(`helm upgrade --reuse-values --set
-kagent.harness=<이름>`)이 나옵니다.
+차트는 클러스터의 1.x API를 감지해 1.x 리소스를 생성합니다. `kagent.harness`가 비어 있으면 서버와 `RemoteMCPServer`만 설치하고 에이전트는 건너뛰며, 설치 완료 안내(NOTES)에 나중에 추가하는 방법(`helm upgrade --reuse-values --set kagent.harness=<이름>`)이 표시됩니다.
 
 **B. 매니페스트 적용**: Helm 없이 매니페스트로 직접 설치합니다([상세 안내](../examples/kagent/1.x/README.ko.md) 참고).
 
@@ -309,7 +306,7 @@ BASE=https://raw.githubusercontent.com/basphere/ratatosk-mcp/main/examples/kagen
 kubectl apply -f $BASE/ratatosk-deploy.yaml
 kubectl apply -f $BASE/1.x/ratatosk-remote-mcpserver.yaml
 curl -fsSLO $BASE/1.x/ratatosk-agent.yaml
-# spec.harnessRef.name(자리표시자 your-harness)을 내 Harness 이름으로 고친 뒤:
+# spec.harnessRef.name(자리표시자 your-harness)을 사용할 Harness 이름으로 바꾼 뒤:
 kubectl apply -f ratatosk-agent.yaml
 ```
 
@@ -354,12 +351,12 @@ kagent 도구 서버(`kagent-tool-server`)에는 `k8s_apply_manifest`, `k8s_dele
 Docker로 HTTP 모드를 직접 실행하는 예시는 다음과 같습니다.
 
 ```bash
-docker run --rm -p 8080:8080 -e MCP_HTTP_ADDR=:8080 ghcr.io/basphere/ratatosk-mcp:1.2.0
+docker run --rm -p 8080:8080 -e MCP_HTTP_ADDR=:8080 ghcr.io/basphere/ratatosk-mcp:1.3.0
 ```
 
 ### 메모리와 동시 처리
 
-CPU보다 메모리가 먼저 한계에 도달합니다. `check_stack`을 실행하는 동안 서버는 조회한 릴리스 데이터를 메모리에 보관합니다. 구성 요소 10개인 스택에서 `detail` 기본값인 `brief`를 사용하면 메모리 사용량은 약 30 MiB, `detail=full`이면 약 50 MiB입니다. 동시에 실행하는 `full` 호출이 하나 늘 때마다 약 20 MiB가 추가됩니다. 여기에 응답 캐시가 최대 `MCP_CACHE_MAX_MB`만큼 더해집니다.
+CPU보다 메모리가 먼저 한계에 도달합니다. `check_stack`을 실행하는 동안 서버는 조회한 릴리스 데이터를 메모리에 보관합니다. 컴포넌트 10개인 스택에서 메모리 사용량은 `detail: "brief"` 호출에서 약 30 MiB, `detail=full` 호출에서 약 50 MiB였습니다. `detail`을 지정하지 않은 호출도 같은 브리핑을 먼저 생성한 뒤 라우트(route)를 계산합니다. 동시에 실행하는 `full` 호출이 하나 늘 때마다 약 20 MiB가 추가됩니다. 여기에 응답 캐시가 최대 `MCP_CACHE_MAX_MB`만큼 더해집니다.
 
 차트 기본 메모리 상한인 `512Mi`에서는 `detail=full`로 설정한 `check_stack` 호출을 동시에 16개(최대 376 MiB)와 24개(최대 495 MiB) 처리했을 때 모두 강제 종료(OOMKilled)되지 않았으나, `64Mi`에서는 `full` 호출 2개를 동시에 처리하자 메모리 상한을 넘어 컨테이너가 강제 종료(OOMKilled)되었습니다. CPU는 응답이 끝나는 속도를 결정하며, 차트 기본 CPU 값인 `100m`에서 컴포넌트 10개를 `full`로 한 번 확인하는 데 약 4초가 걸렸고 16개를 동시에 처리했을 때는 CPU를 나눠 써서 46초가 걸렸습니다.
 
@@ -378,7 +375,7 @@ CPU보다 메모리가 먼저 한계에 도달합니다. `check_stack`을 실행
 
 ### 운영 로그
 
-운영 로그는 표준 오류(stderr)에 JSON 한 줄씩 남습니다(표준 출력인 stdout은 stdio 전송 전용). 기본 수준(`info`)에서는 수명주기 로그(시작 시 `listening` 한 줄, stdio 세션 종료 한 줄)와 업스트림 연결에 문제가 생겼을 때의 경고·오류 줄만 남고, 정상 요청은 기록하지 않습니다. stdio 세션 종료 로그는 클라이언트가 정상적으로 연결을 정리하고 끊으면 `"msg":"stdio session ended"`(INFO), 정리 없이 갑자기 끊으면 `"msg":"stdio session ended with error"`(ERROR)로 남는데, 두 경우 모두 장애가 아니라 종료 방식을 기록한 것입니다. 또한 업스트림 요청 URL에는 실행 중인 버전이 들어 있으므로, 통신 오류가 발생하더라도 원래 오류 메시지를 그대로 옮기지 않고 엔드포인트 패턴과 오류 종류만으로 로그 문구를 새로 만들어 기록합니다.
+운영 로그는 표준 오류(stderr)에 JSON 한 줄씩 남습니다(표준 출력인 stdout은 stdio 전송 전용). 기본 수준(`info`)에서는 수명주기 로그(시작 시 `listening` 한 줄, stdio 세션 종료 한 줄)와 업스트림 연결에 문제가 생겼을 때의 경고·오류 로그만 남고, 정상 요청은 기록하지 않습니다. stdio 세션 종료 로그는 클라이언트가 정상적으로 연결을 정리하고 끊으면 `"msg":"stdio session ended"`(INFO), 정리 없이 갑자기 끊으면 `"msg":"stdio session ended with error"`(ERROR)로 남는데, 두 경우 모두 장애가 아니라 종료 방식을 기록한 것입니다. 또한 업스트림 요청 URL에는 실행 중인 버전이 들어 있으므로, 통신 오류가 발생하더라도 원래 오류 메시지를 그대로 옮기지 않고 엔드포인트 패턴과 오류 종류만으로 로그 문구를 새로 만들어 기록합니다.
 
 ```json
 {"time":"…","level":"ERROR","msg":"upstream fetch failed","service":"mcp","upstream":"/v2/projects","kind":"connection_refused","tool":"check_stack"}
@@ -394,16 +391,16 @@ CPU보다 메모리가 먼저 한계에 도달합니다. `check_stack`을 실행
 
 ```bash
 # docker
-docker run -i --rm -e MCP_AUDIT=metadata ghcr.io/basphere/ratatosk-mcp:1.2.0
+docker run -i --rm -e MCP_AUDIT=metadata ghcr.io/basphere/ratatosk-mcp:1.3.0
 
 # Helm
 helm upgrade ratatosk-mcp ./ratatosk-mcp/charts/ratatosk-mcp --set auditMode=metadata
 ```
 
-감사 스트림을 켜면 도구 호출마다 `event:"audit"` JSON 한 줄이 운영 로그와 같은 stderr에 기록됩니다:
+감사 스트림을 켜면 도구 호출마다 `event:"audit"` JSON 한 줄이 운영 로그와 같은 stderr에 기록됩니다.
 
 ```json
-{"argument_names":["components","detail"],"client_name":"my-agent","client_version":"1.2.0","event":"audit","level":"INFO","msg":"audit","outcome":"ok","service":"mcp","time":"2026-07-31T02:54:47.029169122Z","tool":"check_stack","transport":"stdio"}
+{"argument_names":["components","detail"],"client_name":"my-agent","client_version":"1.3.0","event":"audit","level":"INFO","msg":"audit","outcome":"ok","service":"mcp","time":"2026-07-31T02:54:47.029169122Z","tool":"check_stack","transport":"stdio"}
 ```
 
 서버가 차트 기본값인 상태 유지(stateful) HTTP 모드로 동작할 때는 동시에 접속한 호출자들을 세션 단위로 구분할 수 있도록 HTTP 감사 레코드에 전송 세션 식별자인 `session_id` 필드(예: `"session_id":"T3E77BYZFDDA33SIUSORQ365ZL"`)가 함께 담깁니다. 반면 `statelessHttp`(환경 변수 `MCP_HTTP_STATELESS`)를 켜면 유지되는 세션이 없으므로 `session_id`와 클라이언트가 보고한 `clientInfo`가 모두 빠지고, 아래에서 설명할 `trace_id`로만 호출 단위를 이을 수 있습니다. 감사 스트림에서 호출자를 구분해야 한다면 상태 유지 모드로 실행하거나 호출자가 `traceparent`를 보내도록 구성합니다. 한편 stdio 모드에서는 프로세스 하나에 호출자가 하나뿐이라 구분할 대상이 없으므로 `session_id`가 남지 않습니다.
@@ -411,9 +408,7 @@ helm upgrade ratatosk-mcp ./ratatosk-mcp/charts/ratatosk-mcp --set auditMode=met
 두 모드의 기록 범위 차이는 다음과 같습니다.
 
 - **`metadata`**: 도구 이름, 처리 결과(`ok` · `error` · `tool_error`), 전송 방식, 클라이언트가 보고한 `clientInfo`(stdio 및 상태 유지 HTTP 모드), 그리고 전달된 인자의 **이름**만 기록하며 인자 값은 절대 기록하지 않습니다.
-- **`full`**: 위에 더해 인자 값 전체(`arguments` 필드). `check_stack`에
-  넘긴 버전 목록도 여기 담기므로, 그 값이 로그 시스템에 남아도 되는지
-  판단한 뒤 켜세요.
+- **`full`**: 위에 더해 인자 값 전체(`arguments` 필드)를 함께 기록합니다. `check_stack`에 넘긴 버전 목록도 여기 담기므로, 해당 정보가 로그 시스템에 남아도 되는지 먼저 검토한 뒤 활성화합니다.
 
 감사 스트림은 사용자 인프라 안에서 생성되어 자체 로그 수집기에 쌓이므로 보존 기간과 위변조 방지는 로그 플랫폼에서 정하면 되며, `event` 필드가 `audit`인 레코드를 별도 싱크로 라우팅하면 운영 로그와 다른 보존 정책을 적용할 수 있습니다.
 
@@ -474,11 +469,11 @@ helm upgrade ratatosk-mcp ./ratatosk-mcp/charts/ratatosk-mcp --set metricsPort=9
 
 ## 버전 고정
 
-- **컨테이너 이미지**: 릴리스마다 버전 태그(예: `1.2.0`)가 붙은 멀티 아키텍처(`linux/amd64`, `linux/arm64`) 이미지가 자동 빌드되며, `latest`는 최신 릴리스를 따라갑니다. 재현 가능한 배포 환경에서는 버전 태그를 고정합니다.
+- **컨테이너 이미지**: 릴리스마다 버전 태그(예: `1.3.0`)가 붙은 멀티 아키텍처(`linux/amd64`, `linux/arm64`) 이미지가 자동 빌드되며, `latest`는 최신 릴리스를 따라갑니다. 재현 가능한 배포 환경에서는 버전 태그를 고정합니다.
 - **Helm 차트**: 별도 차트 저장소로 발행하지 않고 저장소를 클론해 설치하므로, 특정 버전에 고정하려면 클론 후 아래 명령으로 원하는 릴리스 태그를 체크아웃합니다.
 
   ```bash
-  git -C ratatosk-mcp checkout v1.2.0
+  git -C ratatosk-mcp checkout v1.3.0
   ```
 
   이미지 태그는 기본적으로 차트의 `appVersion`을 따르며, `image.tag` 설정값으로 덮어쓸 수 있습니다.
