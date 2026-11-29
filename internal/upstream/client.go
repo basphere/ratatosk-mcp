@@ -315,7 +315,28 @@ func (c *Client) UpgradeRaw(ctx context.Context, project, from, to, lang string)
 	return c.getRaw(ctx, "/v2/upgrade/{project}", "/v2/upgrade/"+p, langQuery(q, lang), false)
 }
 
+// SearchQuery is the request of /v2/search; empty fields are not sent.
+// Project, Limit and Matches are the arguments /v2/search took on 2026-11-28
+// (project before the group caps, the first Limit results of each group, every
+// matched item's id); a server that predates them ignores them and answers the
+// call as q alone, which is why search checks the answer as well.
+type SearchQuery struct {
+	Q, Project, Lang string
+	Limit            int
+	Matches          bool
+}
+
 // SearchRaw is /v2/search as received; it never goes through the cache.
-func (c *Client) SearchRaw(ctx context.Context, query, lang string) ([]byte, error) {
-	return c.getRaw(ctx, "/v2/search", "/v2/search", langQuery(url.Values{"q": {query}}, lang), false)
+func (c *Client) SearchRaw(ctx context.Context, sq SearchQuery) ([]byte, error) {
+	q := url.Values{"q": {sq.Q}}
+	if sq.Project != "" {
+		q.Set("project", sq.Project)
+	}
+	if sq.Limit > 0 {
+		q.Set("limit", strconv.Itoa(sq.Limit))
+	}
+	if sq.Matches {
+		q.Set("matches", "1")
+	}
+	return c.getRaw(ctx, "/v2/search", "/v2/search", langQuery(q, sq.Lang), false)
 }

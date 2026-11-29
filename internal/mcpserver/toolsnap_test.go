@@ -35,7 +35,7 @@ import (
 
 // addedSince are the arguments added after the snapshot's release, by tool;
 // "components" names the keys of one check_stack component.
-var addedSince = map[string][]string{"check_stack": {"same_minor"}}
+var addedSince = map[string][]string{"check_stack": {"same_minor"}, "search": {"limit"}}
 
 // retired are the arguments taken out of the listing after the snapshot's
 // release, by tool: a call that sends one is still answered, as the same call
@@ -51,7 +51,7 @@ var retired = map[string][]string{
 // arguments — one phrase of check_stack's was read the wrong way by 7 of 8
 // agent runs (2026-11-20) — so a change to one is declared here, not slipped
 // in.
-var reworded = map[string]bool{"check_stack": true, "check_upgrade": true}
+var reworded = map[string]bool{"check_stack": true, "check_upgrade": true, "search": true}
 
 // stripDescriptions drops every "description" key, so two schemas compare by
 // shape: names, types, required and the rest.
