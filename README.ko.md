@@ -34,10 +34,10 @@ claude mcp add --transport http ratatosk https://ratatosk.io/mcp
 **설치형(직접 실행):** 동일한 서버를 Docker 컨테이너, Helm 차트, 또는 소스 빌드로 사용자 환경에서 직접 실행합니다. Claude Code와 Docker가 설치된 환경에서는 아래 명령으로 등록합니다.
 
 ```bash
-claude mcp add ratatosk -- docker run -i --rm ghcr.io/basphere/ratatosk-mcp:1.2.0
+claude mcp add ratatosk -- docker run -i --rm ghcr.io/basphere/ratatosk-mcp:1.3.0
 ```
 
-현재 릴리스 버전은 `1.2.0`이며, 새 릴리스를 자동으로 따라가려면 태그에 `latest`를 지정합니다.
+현재 릴리스 버전은 `1.3.0`이며, 새 릴리스를 자동으로 따라가려면 태그에 `latest`를 지정합니다.
 
 두 방식 모두 등록 후 아래 명령으로 연결 상태를 확인합니다.
 

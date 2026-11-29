@@ -5,6 +5,8 @@ Helm chart `appVersion`; see `docs/` for the release procedure.
 
 ## [Unreleased]
 
+## [1.3.0] — 2026-11-29
+
 ### Changed
 
 - **Pass `detail: "brief"` to receive the previous briefing response.**
