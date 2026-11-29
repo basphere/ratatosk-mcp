@@ -163,13 +163,14 @@ func TestBriefingsCarryAdvisoryOwnerAndRoutesDoNot(t *testing.T) {
 	}
 }
 
-// A /v2 from before the field sends none, and no briefing makes one up.
+// A /v2 from before the field sends none, and no briefing makes one up. (The
+// hint names the field in a sentence, so the test looks for the field itself.)
 func TestBriefingsCarryNoAdvisoryOwnerAnOlderServerDidNotSend(t *testing.T) {
 	for name, call := range map[string]func(h *handlers) (*mcp.CallToolResult, any, error){
 		"check_upgrade brief": upgradeCall(checkUpgradeArgs{Project: "etcd", From: "v3.5.30", Detail: "brief"}),
 		"check_stack brief":   stackCall(checkStackArgs{Components: []stackComponent{{Project: "etcd", Version: "v3.6.7"}}, Detail: "brief"}),
 	} {
-		if text := etcdAnswer(t, call); !strings.Contains(text, `"kind":"security"`) || strings.Contains(text, "advisory_owner") {
+		if text := etcdAnswer(t, call); !strings.Contains(text, `"kind":"security"`) || strings.Contains(text, `"advisory_owner":`) {
 			t.Errorf("%s: %.400s", name, text)
 		}
 	}

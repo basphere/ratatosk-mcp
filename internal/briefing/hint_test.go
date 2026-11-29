@@ -20,15 +20,16 @@ import (
 )
 
 // The full hint is the one answered before the short hint was added (v1.3 at
-// 38df4b9): sha256 of Hint(nil) and of Hint with important_fixes named.
+// 38df4b9) with the sentence on severity null replaced (2026-11-29, 117
+// characters more): sha256 of Hint(nil) and of Hint with important_fixes named.
 func TestFullHintIsAsBefore(t *testing.T) {
 	for _, c := range []struct {
 		kinds map[string]bool
 		sum   string
 		runes int
 	}{
-		{nil, "39f7763e62ae3c3173c386aeb1220d5fe1f4aece24d44c54d8dc3da10fc539cf", 1869},
-		{map[string]bool{"important_fixes": true}, "5d0b6ed765bbaf70151600c8b65a51959ab697b6de59ab5ac62ec71922ad1d5c", 1878},
+		{nil, "c4c727f9039c7262712f48481e86df450f92a77405a3a85d28f7b1365fe2b3fa", 1986},
+		{map[string]bool{"important_fixes": true}, "5556467c102c3f5246977fcec37fda25fb4fda65346011dc0dc5cb3e06d0f48c", 1995},
 	} {
 		h := Hint(c.kinds)
 		s := sha256.Sum256([]byte(h))

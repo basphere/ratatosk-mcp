@@ -52,7 +52,16 @@ const stackHint = hintOpening + " affects is a condition: status stated or " +
 	"has no evidence quotes: before you report one, read its body and evidence with get_release(project, version, " +
 	"changes:[id, …]). " + hintBeforeUpgrade + " summary.counts and summary.warnings add up every release in " +
 	"range; summary.distinct_advisories counts each advisory once — quote it, and say that security changes citing " +
-	"no advisory id are not in it. severity null means no grade was found in what was read. " + hintLater + " " + hintData
+	"no advisory id are not in it. " + hintSeverityNull + " " + hintLater + " " + hintData
+
+// hintSeverityNull says why a grade is missing. Until 2026-11-29 the hint gave
+// one reason for every null ("no grade was found in what was read") while the
+// tool descriptions said a dependency's advisory leaves severity null on
+// purpose; containerd v2.2.9 to v2.2.10 has 13 such security changes beside 2
+// whose owner is not known. The sentence is the public text chosen that day
+// (app repository docs/copy/mcp-1.3-hint-severity/).
+const hintSeverityNull = "When advisory_owner=dependency, severity null is intentional; the dependency owns the grade, " +
+	"not this project. Else, severity null means no grade was found in what was read."
 
 // The short hint's own sentences. hintNothingListed opens it; the other two
 // come only when the answer carries what they speak of. The last two are the

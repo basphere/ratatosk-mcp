@@ -5,7 +5,9 @@ package tools
 // detail, once its opening fields are set aside — gives the same fields and
 // values, only in a fixed order. The hashes are of the answers the code
 // before the route gave (branch v1.3 at e8dc1dd, taken 2026-11-23); a change
-// that leaks into these answers changes them.
+// that leaks into these answers changes them. One sentence of the hint was
+// replaced after (2026-11-29, briefing.hintSeverityNull): the test puts the
+// earlier sentence back before it compares, so nothing else may differ.
 
 import (
 	"context"
@@ -79,9 +81,20 @@ func etcdAnswer(t *testing.T, call func(h *handlers) (*mcp.CallToolResult, any, 
 	return res.Content[0].(*mcp.TextContent).Text
 }
 
+// The hint's sentence on severity null, as it is and as it was before the route.
+const (
+	severityNullNow = "When advisory_owner=dependency, severity null is intentional; the dependency owns the grade, " +
+		"not this project. Else, severity null means no grade was found in what was read."
+	severityNullThen = "severity null means no grade was found in what was read."
+)
+
 func TestAnswersOtherThanTheRouteAreAsBefore(t *testing.T) {
 	for _, c := range beforeRoute {
 		text := etcdAnswer(t, c.call)
+		if c.sorted && strings.Count(text, severityNullNow) != 1 {
+			t.Errorf("%s: the hint's sentence on severity null is there %d times, want 1", c.name, strings.Count(text, severityNullNow))
+		}
+		text = strings.Replace(text, severityNullNow, severityNullThen, 1)
 		if c.front > 0 || c.sorted {
 			fields, err := readObject([]byte(text))
 			if err != nil {

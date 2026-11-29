@@ -73,7 +73,7 @@ Helm chart `appVersion`; see `docs/` for the release procedure.
   `distinct_advisories` `total` at 0 (in `check_stack`, evaluating only
   components returned as briefings, or when no component was checked), the
   server automatically emits a shorter guide (582–1,202 characters) covering
-  only what is present. The unchanged full guide is 1,869 characters, and most
+  only what is present. The full guide is 1,986 characters, and most
   of it explains how to read fields absent from such answers (`changes_more`,
   `changes_omitted`, `excluded_on_branch`, `distinct_advisories`). Because
   `kinds` narrows lists but not `summary`, responses whose `summary` still has
