@@ -96,7 +96,7 @@ claude mcp list
 リリースノートが
 そう述べたか（`stated`）、ノートから推定したか（`inferred`）を示し、
 `severity: null` は読んだ原文に深刻度が見つからなかったという意味です（アドバイザリが
-まだ公開されていないこともあり、別のリリースには深刻度がありえます）。ブリーフィングの `gaps` はバージョンが飛んだ区間を示します。ここでは `v3.5.32` の次が `v3.6.7` なので、その間に分析されていないリリースがある可能性があります。ルートでは同じ区間を `not_read` に載せ、プロジェクトのリリースノートが GitHub にある場合はその URL も付けます。どちらの応答にも、プライバシーに関する次の文言が原文のまま含まれます。*"versions were compared in this process; upstream requests named project slugs only (each project's recent releases, the same whatever version runs)."*
+まだ公開されていないこともあり、別のリリースには深刻度がありえます）。セキュリティ変更にはアドバイザリがどちらの脆弱性かも示され（`advisory_owner`: `this_project`・`dependency`・`mixed`・`null`）、依存関係のアドバイザリ（`dependency`）では深刻度を意図的に省くため `severity` は通常 `null` になります。ブリーフィングの `gaps` はバージョンが飛んだ区間を示します。ここでは `v3.5.32` の次が `v3.6.7` なので、その間に分析されていないリリースがある可能性があります。ルートでは同じ区間を `not_read` に載せ、プロジェクトのリリースノートが GitHub にある場合はその URL も付けます。どちらの応答にも、プライバシーに関する次の文言が原文のまま含まれます。*"versions were compared in this process; upstream requests named project slugs only (each project's recent releases, the same whatever version runs)."*
 
 クライアントごとの設定（Claude、ChatGPT、Grok、Codex、Gemini CLI、Antigravity、
 kagent、クラスタ内エージェント）は[インストールガイド](docs/install.ja.md)に

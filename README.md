@@ -95,7 +95,11 @@ against a `/v2` preview, body omitted).
 split its client endpoints skips this entry without asking anyone. `status`
 says whether the release notes stated it or it was inferred from them;
 `severity: null` means no grade was found in what was read (the advisory may
-not be published yet; another release can carry one). The briefing lists `gaps`
+not be published yet; another release can carry one).
+A security change also indicates whose vulnerability the advisory belongs to
+(`advisory_owner`: `this_project`, `dependency`, `mixed`, or `null`), and for
+`dependency` advisories the grade is omitted on purpose, so `severity` is
+usually `null`. The briefing lists `gaps`
 (here v3.5.32 then v3.6.7, so releases in between may exist that were not
 analyzed); a route lists the same gaps in `not_read` and adds the release-notes
 URL when the project publishes notes on GitHub. Both answers carry their own

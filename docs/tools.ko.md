@@ -43,8 +43,9 @@
 | 필드 | 타입 | 대상 종류 | 설명 |
 |---|---|---|---|
 | `affects` | `object` | `dependency_updates` 외 모든 종류 | 변경의 영향을 받는 플래그, 필드, 기능, 플랫폼, 설정 구성 |
-| `severity` | `string` 또는 `null` | `security` | 프로젝트 보안 공지에 명시된 심각도 등급(`critical` · `high` · `medium` · `low`). `null`은 참조한 원문에서 심각도 등급을 찾지 못했다는 뜻으로, 보안 공지가 아직 공개되지 않은 경우를 포함합니다. 같은 보안 공지라도 다른 릴리스에서는 등급이 있을 수 있습니다. |
+| `severity` | `string` 또는 `null` | `security` | 프로젝트 보안 공지에 명시된 심각도 등급(`critical` · `high` · `medium` · `low`). `null`은 참조한 원문에서 심각도 등급을 찾지 못했다는 뜻으로, 보안 공지가 아직 공개되지 않은 경우를 포함합니다. 같은 보안 공지라도 다른 릴리스에서는 등급이 있을 수 있습니다. 의존성 공지가 밝힌 등급은 의존성의 등급이므로 `severity`에 싣지 않습니다. 따라서 `advisory_owner`가 `dependency`인 변경은 `severity`가 보통 `null`이며, 이는 원문에서 등급을 찾지 못한 것이 아니라 일부러 싣지 않은 것입니다. |
 | `advisories` | `array` | `security`. 그 밖의 종류는 공지 번호가 달린 변경에만 | 보안 공지 번호 |
+| `advisory_owner` | `string` 또는 `null` | `security` | 보안 변경이 가리키는 보안 공지가 어느 쪽 취약점인지 나타냅니다. `this_project`(이 프로젝트 자체의 취약점) · `dependency`(Go 표준 라이브러리 같은 의존성의 취약점) · `mixed`(한 변경의 공지들이 둘로 갈림) · `null`(판별할 정보를 찾지 못함) 중 하나입니다. 보안 공지 번호(`advisories`)가 하나 이상 있는 보안 변경에만 있으며, 번호가 없는 보안 변경과 보안이 아닌 종류에는 이 필드가 없습니다. 1.3.0부터. |
 | `also_required` | `string` 또는 `null` | `security` | 버전 업그레이드 외에 추가로 수행해야 하는 보안 조치 |
 | `action_required` | `string` 또는 `null` | `breaking` | 업그레이드 시 수행해야 하는 설정 변경 및 조치 |
 | `no_downgrade` | `object` 또는 `null` | `dependency_updates` 외 모든 종류 | 업그레이드 후 다운그레이드가 불가능한 변경인지 여부. 해당하지 않으면 `null` |
@@ -222,9 +223,9 @@
 | `releases` | 컴포넌트 | `array` | 실행 중인 버전과 같은 태그 계열에서 실행 중인 버전 직후부터 목표 버전까지(실행 중인 버전 제외, 목표 버전 포함)에 해당하는 버전 목록. 오래된 순서 |
 | `before_upgrade` | 컴포넌트 | `array` | 범위 내 모든 릴리스의 전제 조건, 알려진 문제, 업그레이드 안내를 버전 번호와 함께 모은 목록입니다. 항목마다 본문 전체가 `body`에 담기며, 본문이 없으면 `null`입니다. 접혀 있던 하위 항목도 `folded`에 함께 표시됩니다. 동일한 내용이 여러 릴리스에 반복되면 최신 릴리스에 한 번만 표시하고, 나머지 릴리스는 `also_in`에 적습니다. 항목은 주로 새 마이너 버전을 시작하는 릴리스에 있으므로 모두 확인합니다. 확인한 컴포넌트에는 이 필드가 항상 포함되며, 항목이 없으면 빈 배열 `[]`입니다. |
 | `evidence` | `before_upgrade` 항목 | `array` | 본문이 없고 근거가 있는 업그레이드 전 확인 항목에만 포함됩니다. `get_release`의 `evidence`와 동일한 형식으로 릴리스 노트 인용문(`quote`), 출처(`source`), 주소(`url`)가 담깁니다. 제목에 없는 세부 내용은 인용문에서 확인할 수 있습니다. 본문이 있는 항목에는 브리핑에 `evidence`가 포함되지 않으며, 근거는 `get_release(project, version, changes: [id])`로 조회합니다. 1.3.0부터. |
-| `changes` | 컴포넌트 | `array` | 판단이 필요한 네 종류의 변경을 보안, 호환성 변경, 폐기 예정, 중요 수정 순으로 담습니다. 종류별로 보안 20건 · 호환성 변경 20건 · 폐기 예정 10건 · 중요 수정 10건까지 본문과 함께 포함합니다. 보안 변경은 심각도가 높은 순으로 정렬되며, 같은 등급 안과 나머지 종류에서는 조치나 제약이 명시된 변경(`action_required`, `also_required`, `stated`나 `inferred`인 `no_downgrade` 또는 `removed_in`)이 우선 배치됩니다. 나머지 세 종류는 `summary.counts`에 건수만 집계되며, 상세 내용은 `get_release` 도구로 확인합니다. |
+| `changes` | 컴포넌트 | `array` | 판단이 필요한 네 종류의 변경을 보안, 호환성 변경, 폐기 예정, 중요 수정 순으로 담습니다. 종류별로 보안 20건 · 호환성 변경 20건 · 폐기 예정 10건 · 중요 수정 10건까지 본문과 함께 포함합니다. 보안 변경은 심각도가 높은 순으로 정렬되며, 같은 등급 안과 나머지 종류에서는 조치나 제약이 명시된 변경(`action_required`, `also_required`, `stated`나 `inferred`인 `no_downgrade` 또는 `removed_in`)이 우선 배치됩니다. 나머지 세 종류는 `summary.counts`에 건수만 집계되며, 상세 내용은 `get_release` 도구로 확인합니다. 보안 공지 번호가 있는 보안 변경에는 `get_release`와 마찬가지로 `advisory_owner`가 포함됩니다(뜻은 위 릴리스 데이터 구조 표 참고). 라우트 단계의 줄(`must_read` · `lines`)에는 없고, 단계의 `next`가 반환하는 브리핑에는 포함됩니다. |
 | `changes_omitted` | 컴포넌트 | `object` | `changes`에 포함되지 못한 변경의 종류별 건수입니다. 보안 변경은 등급이 높은 순으로, 같은 등급 안의 보안 변경과 다른 종류의 변경은 조치나 제약이 명시된 항목을 우선으로 `changes`에 포함합니다. 같은 릴리스의 다른 변경과 동일한 보안 공지를 참조하는 보안 변경도 이 건수에 포함됩니다. 종류마다 `summary.counts`는 `changes` 건수, `changes_omitted`, `excluded_on_branch.security`, `also_in`에 표시된 백포트 건수의 합과 같습니다. `changes_omitted`에 집계된 변경 가운데 보안 · 호환성 변경 · 폐기 예정은 빠짐없이 `changes_more`에 한 줄씩 포함됩니다. |
-| `changes_more` | 컴포넌트 | `array` | `changes_omitted`에 집계된 변경 가운데 보안 · 호환성 변경 · 폐기 예정을 한 건에 한 줄씩 모두 포함합니다. 범위가 아무리 길어도 누락되지 않습니다. 어떤 항목의 백포트는 여기에 따로 나열되지 않고 해당 항목의 `also_in`에 버전으로 표시되며, 실행 중인 버전의 브랜치에서 이미 수정되어 제외한 변경은 `excluded_on_branch`에 표시됩니다. 각 줄에는 `version`, `id`, `kind`, `title`, 보안 변경에만 있는 `severity`, `affects`(`text`, `status`), `also_in`이 포함됩니다. 변경이 요구하는 조치는 `action_required: true`, `also_required: true`, `no_downgrade: true`, `removed_in`(`text`, `status`) 표시로만 알려 주며, 구체적인 내용은 변경 본문에 있습니다. `no_downgrade`와 `removed_in` 표시는 `stated`나 `inferred`일 때만 붙습니다. 같은 릴리스의 다른 변경(항목 또는 항목의 `also_in`에 적힌 백포트)과 동일한 보안 공지를 참조하는 보안 변경도 여기에 포함됩니다. 중요 수정은 `changes`의 10건을 넘으면 `changes_omitted`에 건수로만 집계되며, `kinds`에 `important_fixes`를 지정하면 중요 수정도 한 줄씩 표시됩니다. 각 항목의 본문과 근거는 `get_release(project, version, changes: [id])`로 조회합니다. 1.2.0부터. |
+| `changes_more` | 컴포넌트 | `array` | `changes_omitted`에 집계된 변경 가운데 보안 · 호환성 변경 · 폐기 예정을 한 건에 한 줄씩 모두 포함합니다. 범위가 아무리 길어도 누락되지 않습니다. 어떤 항목의 백포트는 여기에 따로 나열되지 않고 해당 항목의 `also_in`에 버전으로 표시되며, 실행 중인 버전의 브랜치에서 이미 수정되어 제외한 변경은 `excluded_on_branch`에 표시됩니다. 각 줄에는 `version`, `id`, `kind`, `title`, 보안 변경에만 있는 `severity`와 `advisory_owner`(`advisory_owner`는 보안 공지 번호가 있는 줄에만 포함), `affects`(`text`, `status`), `also_in`이 포함됩니다. 변경이 요구하는 조치는 `action_required: true`, `also_required: true`, `no_downgrade: true`, `removed_in`(`text`, `status`) 표시로만 알려 주며, 구체적인 내용은 변경 본문에 있습니다. `no_downgrade`와 `removed_in` 표시는 `stated`나 `inferred`일 때만 붙습니다. 같은 릴리스의 다른 변경(항목 또는 항목의 `also_in`에 적힌 백포트)과 동일한 보안 공지를 참조하는 보안 변경도 여기에 포함됩니다. 중요 수정은 `changes`의 10건을 넘으면 `changes_omitted`에 건수로만 집계되며, `kinds`에 `important_fixes`를 지정하면 중요 수정도 한 줄씩 표시됩니다. 각 항목의 본문과 근거는 `get_release(project, version, changes: [id])`로 조회합니다. 1.2.0부터. |
 | `affects` | 변경 항목 | `object` | 변경의 영향 대상을 판단하는 기준입니다. `status`가 `stated`나 `inferred`이면 적힌 조건이 현재 환경 설정과 일치할 때만 해당하므로 조건을 확인한 뒤 보고합니다. `not_stated`이면 릴리스 노트에서 대상을 한정하지 않은 것입니다. 제목이 특정 기능이나 구성을 가리키지 않으면 모든 설치 환경에 해당한다고 봅니다. |
 | `also_in` | 변경 항목 | `array` | 같은 보안 공지를 다른 브랜치에서도 수정한 경우, 범위 내에 속한 해당 릴리스들의 버전을 담습니다. 업그레이드 전 확인 항목에 붙은 `also_in`은 동일한 내용이 실린 다른 릴리스 목록입니다. 표 아래 설명 참고 |
 | `note` | 컴포넌트 | `string` | 브리핑에서 특정 항목이나 컴포넌트를 제외했거나 처리하지 못한 사유. 표 아래 설명 참고 |
@@ -362,6 +363,7 @@
             "CVE-2026-73499",
             "GHSA-xg4h-6gfc-h4m8"
           ],
+          "advisory_owner": "this_project",
           "affects": {
             "text": "authenticated clusters with exact-key READ grants",
             "status": "stated"
@@ -389,6 +391,7 @@
           "kind": "security",
           "title": "Infinite loop in `norm.Iter` on invalid UTF-8 fixed",
           "severity": null,
+          "advisory_owner": "dependency",
           "affects": {
             "text": "code using `golang.org/x/text` `norm.Iter`",
             "status": "inferred"
@@ -497,6 +500,7 @@
         "CVE-2026-73499",
         "GHSA-xg4h-6gfc-h4m8"
       ],
+      "advisory_owner": "this_project",
       "affects": {
         "text": "authenticated clusters with exact-key READ grants",
         "status": "stated"
@@ -519,6 +523,7 @@
       "kind": "security",
       "title": "Infinite loop in `norm.Iter` on invalid UTF-8 fixed",
       "severity": null,
+      "advisory_owner": "dependency",
       "affects": {
         "text": "code using `golang.org/x/text` `norm.Iter`",
         "status": "inferred"
@@ -683,6 +688,7 @@
         "CVE-2026-59818",
         "GHSA-3wh4-j44w-pg92"
       ],
+      "advisory_owner": "this_project",
       "affects": {
         "text": "Split HTTP and gRPC client endpoints configured with `--listen-client-http-urls` and `--client-crl-file`",
         "status": "stated"

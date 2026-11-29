@@ -64,11 +64,12 @@ func TestDescriptionsSayWhatSeverityNullMeans(t *testing.T) {
 // passes /v2's field on, and check_stack's briefing carries it (check_upgrade
 // points there). Its dependency value says why severity is null — "no grade
 // was found" alone reads as not checked (independent review of the plan,
-// 2026-11-28).
+// 2026-11-28); "usually", as the worker can grade a dependency's change from an
+// advisory in this project's own repository.
 func TestDescriptionsSayWhatAdvisoryOwnerIs(t *testing.T) {
 	d := toolDescriptions(t)
 	for _, name := range []string{"get_release", "check_stack"} {
-		for _, want := range []string{"advisory_owner", "this_project", "dependency (severity is then null on purpose", "mixed", "null when not known"} {
+		for _, want := range []string{"advisory_owner", "this_project", "dependency (severity is usually null on purpose", "mixed", "null when unknown"} {
 			if !strings.Contains(d[name], want) {
 				t.Errorf("%s description does not say %q", name, want)
 			}

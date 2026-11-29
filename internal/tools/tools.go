@@ -55,8 +55,12 @@ func laterNote(who string) string {
 // "null when no grade was found" alone reads as "not checked" (independent
 // review of the plan, 2026-11-28; in ratatosk.io's data of 2026-11-29, none of
 // the 572 security changes whose advisories a dependency owns had a grade).
-const ownerNote = "advisory_owner, on a security change with an advisory id: this_project, dependency (severity is " +
-	"then null on purpose: the grade belongs to the dependency, not this project), mixed, or null when not known."
+// "usually": the worker also grades a change from an advisory in this
+// project's own repository whatever its owner, so a dependency's change can
+// carry one. The sentence is the public text chosen on 2026-11-29 (app
+// repository docs/copy/mcp-1.3-search-owner/).
+const ownerNote = "advisory_owner (on security changes with an advisory id): this_project, dependency " +
+	"(severity is usually null on purpose: dependency grades are omitted), mixed (both), or null when unknown."
 
 // handlers are the tool handlers, with the client they read /v2 through.
 type handlers struct {

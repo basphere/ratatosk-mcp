@@ -68,8 +68,9 @@ Each change carries only the attributes its kind uses:
 | Attribute | Type | Kinds | Meaning |
 |---|---|---|---|
 | `affects` | `object` | all but `dependency_updates` | What the change touches: a flag, field, feature, platform or setup |
-| `severity` | `string` or `null` | `security` | The grade the project's own advisory states (`critical`, `high`, `medium`, `low`). `null` means no grade was found in what was read, including an advisory not yet published; the same advisory can carry a grade on another release |
+| `severity` | `string` or `null` | `security` | The grade the project's own advisory states (`critical`, `high`, `medium`, `low`). `null` means no grade was found in what was read, including an advisory not yet published; the same advisory can carry a grade on another release. Grades from a dependency's advisory are not recorded here because they belong to the dependency. Changes with `advisory_owner` set to `dependency` therefore usually have `severity` as `null`, omitted on purpose rather than missing from what was read |
 | `advisories` | `array` | `security`; other kinds only when the change names advisory ids | The advisory ids |
+| `advisory_owner` | `string` or `null` | `security` | Indicates whether the advisories cited by this security change concern vulnerabilities in this project, its dependencies, both, or cannot be determined: `this_project` (this project's own vulnerability), `dependency` (a vulnerability in a dependency it uses, such as the Go standard library), `mixed` (advisories on the change split across both), or `null` (no information found to tell). Present only on security changes with at least one advisory id (`advisories`); absent on security changes without advisory ids and on non-security kinds. Since 1.3.0. |
 | `also_required` | `string` or `null` | `security` | What to do beyond upgrading |
 | `action_required` | `string` or `null` | `breaking` | What to do when upgrading |
 | `no_downgrade` | `object` or `null` | all but `dependency_updates` | Whether rolling back is impossible (`null` if not) |
@@ -304,9 +305,9 @@ section ("How to read a route").
 | `releases` | component | `array` | The versions in (running, target], oldest first, on the running version's release line |
 | `before_upgrade` | component | `array` | Every prerequisite, known issue and upgrade guide in range, each with its version, its whole `body` (`null` when the item has none) and the entries folded under it (`folded`). They usually sit on the release that starts a new minor; read all of them. An item whose text recurs on several releases is listed once, at the newest, with `also_in` naming the others. Always present on a checked component, `[]` when there is none |
 | `evidence` | `before_upgrade` item | `array` | Present on a `before_upgrade` item only when it has no `body` and has evidence. Contains the verbatim release-note passage (`quote`) the item was read from, with its `source` and `url`, in the same shape as `evidence` in `get_release`. Any details not stated in the title can be read from the passage. Absent when the item has a body; read evidence for those items with `get_release(project, version, changes: [id])`. Since 1.3.0. |
-| `changes` | component | `array` | The kinds that ask for a decision: `security`, `breaking`, `deprecations`, `important_fixes`, up to 20, 20, 10 and 10 with their body. Security goes most severe first; within a grade, and within each of the other kinds, changes that say what to do (`action_required`, `also_required`, a stated or inferred `no_downgrade` or `removed_in`) come first. The other three kinds are counted in `summary.counts`; `get_release` has them |
+| `changes` | component | `array` | The kinds that ask for a decision: `security`, `breaking`, `deprecations`, `important_fixes`, up to 20, 20, 10 and 10 with their body. Security goes most severe first; within a grade, and within each of the other kinds, changes that say what to do (`action_required`, `also_required`, a stated or inferred `no_downgrade` or `removed_in`) come first. The other three kinds are counted in `summary.counts`; `get_release` has them. Security changes with an advisory id also carry `advisory_owner`, as in `get_release` (defined in the release model table above). It does not appear on route step lines (`must_read`, `lines`), but appears in the briefing returned by a step's `next` |
 | `changes_omitted` | component | `object` | Per kind, the changes not in `changes` (security keeps its most severe; within a grade, and in the other kinds, changes that say what to do are kept first), a security change that cites the same advisories as another change of its own release included. Per kind, `summary.counts` = `changes` + `changes_omitted` + `excluded_on_branch.security` + the backports an `also_in` names. `changes_more` lists every one of them that is a security, breaking or deprecation change |
-| `changes_more` | component | `array` | One line for every security, breaking and deprecation change `changes_omitted` counts, however long the range (a backport of an entry is a version in that entry's `also_in`, and what your branch already fixed is in `excluded_on_branch`): `version`, `id`, `kind`, `title`, `severity` (security only), `affects` (`text`, `status`), `also_in` as an entry has it, and marks for what the change asks for: `action_required: true`, `also_required: true`, `no_downgrade: true` (stated or inferred) and `removed_in` (`text`, `status`; stated or inferred). The text behind a mark is in the change itself. It includes a security change that cites the same advisories as another change of its own release (an entry, or a backport named in an entry's `also_in`). Important fixes past the 10 in `changes` are only counted in `changes_omitted`, unless `kinds` names `important_fixes`: then each has its line too. Read the body and evidence of a line with `get_release(project, version, changes: [id])`. Since 1.2.0. |
+| `changes_more` | component | `array` | One line for every security, breaking and deprecation change `changes_omitted` counts, however long the range (a backport of an entry is a version in that entry's `also_in`, and what your branch already fixed is in `excluded_on_branch`): `version`, `id`, `kind`, `title`, `severity` and `advisory_owner` (security only; `advisory_owner` only when the change carries an advisory id), `affects` (`text`, `status`), `also_in` as an entry has it, and marks for what the change asks for: `action_required: true`, `also_required: true`, `no_downgrade: true` (stated or inferred) and `removed_in` (`text`, `status`; stated or inferred). The text behind a mark is in the change itself. It includes a security change that cites the same advisories as another change of its own release (an entry, or a backport named in an entry's `also_in`). Important fixes past the 10 in `changes` are only counted in `changes_omitted`, unless `kinds` names `important_fixes`: then each has its line too. Read the body and evidence of a line with `get_release(project, version, changes: [id])`. Since 1.2.0. |
 | `affects` | change | `object` | Decides who a change applies to. `stated` or `inferred`: it applies only if that holds in the running configuration, so check before reporting it. `not_stated`: the notes do not narrow it. Unless the title names something specific, treat it as applying to every install |
 | `also_in` | change | `array` | Versions of other releases in range that fix the same advisory on other branches. See the paragraph below the table. On a `before_upgrade` item: the other releases that carry the same text |
 | `note` | component | `string` | What was left out or could not be done, and why. See the paragraph below the table |
@@ -477,6 +478,7 @@ Each element of `components` takes these fields.
             "CVE-2026-73499",
             "GHSA-xg4h-6gfc-h4m8"
           ],
+          "advisory_owner": "this_project",
           "affects": {
             "text": "authenticated clusters with exact-key READ grants",
             "status": "stated"
@@ -504,6 +506,7 @@ Each element of `components` takes these fields.
           "kind": "security",
           "title": "Infinite loop in `norm.Iter` on invalid UTF-8 fixed",
           "severity": null,
+          "advisory_owner": "dependency",
           "affects": {
             "text": "code using `golang.org/x/text` `norm.Iter`",
             "status": "inferred"
@@ -630,6 +633,7 @@ build suffix on `from` is stripped when reading and recorded in
         "CVE-2026-73499",
         "GHSA-xg4h-6gfc-h4m8"
       ],
+      "advisory_owner": "this_project",
       "affects": {
         "text": "authenticated clusters with exact-key READ grants",
         "status": "stated"
@@ -652,6 +656,7 @@ build suffix on `from` is stripped when reading and recorded in
       "kind": "security",
       "title": "Infinite loop in `norm.Iter` on invalid UTF-8 fixed",
       "severity": null,
+      "advisory_owner": "dependency",
       "affects": {
         "text": "code using `golang.org/x/text` `norm.Iter`",
         "status": "inferred"
@@ -826,6 +831,7 @@ other before-upgrade items are left out too. Pass one of them, not both.
         "CVE-2026-59818",
         "GHSA-3wh4-j44w-pg92"
       ],
+      "advisory_owner": "this_project",
       "affects": {
         "text": "Split HTTP and gRPC client endpoints configured with `--listen-client-http-urls` and `--client-crl-file`",
         "status": "stated"

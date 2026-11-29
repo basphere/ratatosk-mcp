@@ -69,7 +69,7 @@ claude mcp list
 }
 ```
 
-에이전트는 `affects` 필드를 현재 설정과 대조하며, 위 예시처럼 클라이언트 엔드포인트를 분리하지 않은 etcd 환경이라면 사용자에게 별도로 묻지 않고 이 항목을 건너뜁니다. `status`는 해당 내용이 릴리스 노트에 직접 명시되었는지(`stated`) 문맥상 추정했는지(`inferred`)를 나타내고, `severity: null`은 참조한 원문에서 심각도 등급을 찾지 못했다는 뜻입니다(보안 공지가 아직 공개되지 않았을 수 있으며, 다른 릴리스에는 등급이 포함될 수 있습니다). 브리핑은 버전 번호가 건너뛴 구간을 `gaps`에 담습니다. 위 예시에서는 `v3.5.32` 다음이 `v3.6.7`이므로 그 사이에 분석되지 않은 릴리스가 있을 수 있습니다. 라우트 응답은 같은 구간을 `not_read`에 담고, 프로젝트가 GitHub에 릴리스 노트를 게시하는 경우 해당 URL도 함께 제공합니다. 두 응답 모두 아래 개인정보 안내 문장을 원문 그대로 포함합니다. *"versions were compared in this process; upstream requests named project slugs only (each project's recent releases, the same whatever version runs)."*
+에이전트는 `affects` 필드를 현재 설정과 대조하며, 위 예시처럼 클라이언트 엔드포인트를 분리하지 않은 etcd 환경이라면 사용자에게 별도로 묻지 않고 이 항목을 건너뜁니다. `status`는 해당 내용이 릴리스 노트에 직접 명시되었는지(`stated`) 문맥상 추정했는지(`inferred`)를 나타내고, `severity: null`은 참조한 원문에서 심각도 등급을 찾지 못했다는 뜻입니다(보안 공지가 아직 공개되지 않았을 수 있으며, 다른 릴리스에는 등급이 포함될 수 있습니다). 보안 변경에는 그 공지가 어느 쪽 취약점인지도 함께 실리며(`advisory_owner`: `this_project` · `dependency` · `mixed` · `null`), 의존성 공지(`dependency`)는 등급을 일부러 싣지 않아 `severity`가 보통 `null`입니다. 브리핑은 버전 번호가 건너뛴 구간을 `gaps`에 담습니다. 위 예시에서는 `v3.5.32` 다음이 `v3.6.7`이므로 그 사이에 분석되지 않은 릴리스가 있을 수 있습니다. 라우트 응답은 같은 구간을 `not_read`에 담고, 프로젝트가 GitHub에 릴리스 노트를 게시하는 경우 해당 URL도 함께 제공합니다. 두 응답 모두 아래 개인정보 안내 문장을 원문 그대로 포함합니다. *"versions were compared in this process; upstream requests named project slugs only (each project's recent releases, the same whatever version runs)."*
 
 Claude, ChatGPT, Grok, Codex, Gemini CLI, Antigravity, kagent 및 클러스터 내부 에이전트별 상세 설정 방법은 [설치 가이드](docs/install.ko.md)에서 다룹니다.
 

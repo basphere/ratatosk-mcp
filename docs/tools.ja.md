@@ -52,8 +52,9 @@ ratatosk-mcp が提供する 6 つのツールの詳細リファレンスです�
 | 属性 | 型 | 種類 | 意味 |
 |---|---|---|---|
 | `affects` | `object` | `dependency_updates` 以外のすべて | この変更が及ぶもの：フラグ・フィールド・機能・プラットフォーム・構成 |
-| `severity` | `string` または `null` | `security` | プロジェクト自身のアドバイザリが示す深刻度（`critical`・`high`・`medium`・`low`）。`null` は読んだ原文に深刻度が見つからなかったという意味で、アドバイザリがまだ公開されていない場合を含みます。同じアドバイザリでも別のリリースでは深刻度がありえます |
+| `severity` | `string` または `null` | `security` | プロジェクト自身のアドバイザリが示す深刻度（`critical`・`high`・`medium`・`low`）。`null` は読んだ原文に深刻度が見つからなかったという意味で、アドバイザリがまだ公開されていない場合を含みます。同じアドバイザリでも別のリリースでは深刻度がありえます。依存関係のアドバイザリが示す深刻度は依存関係側のものなので `severity` には載せません。そのため `advisory_owner` が `dependency` の変更は `severity` が通常 `null` になり、これは読んだ原文に深刻度が見つからなかったわけではなく意図的に省いたものです |
 | `advisories` | `array` | `security`。ほかの種類はアドバイザリ番号が付いた変更だけ | アドバイザリ番号 |
+| `advisory_owner` | `string` または `null` | `security` | セキュリティ変更が指すアドバイザリがどちらの脆弱性かを示します。値は `this_project`（このプロジェクト自身の脆弱性）・`dependency`（Go 標準ライブラリなど利用している依存関係の脆弱性）・`mixed`（1 つの変更に付いたアドバイザリの帰属が両方に分かれる）・`null`（判別できる情報が見つからない）のいずれかです。アドバイザリ番号（`advisories`）が 1 つ以上あるセキュリティ変更にだけあり、番号のないセキュリティ変更やセキュリティ以外の種類にはこのフィールドがありません。1.3.0 以降。 |
 | `also_required` | `string` または `null` | `security` | アップグレード以外に必要な対応 |
 | `action_required` | `string` または `null` | `breaking` | アップグレード時に必要な対応 |
 | `no_downgrade` | `object` または `null` | `dependency_updates` 以外のすべて | ロールバックできないか（できるなら `null`） |
@@ -235,9 +236,9 @@ ratatosk-mcp が提供する 6 つのツールの詳細リファレンスです�
 | `releases` | コンポーネント | `array` | （稼働中, 目標] の間のバージョン。古い順、稼働中バージョンのリリースラインのみ |
 | `before_upgrade` | コンポーネント | `array` | 範囲内の前提条件・既知の問題・アップグレードガイドすべて、バージョン付き。多くは新しい minor を始めるリリースにあります。すべて読んでください。各項目の `body` には全文が入り、本文がない項目では `null` です。その項目の下に折りたたまれた項目は `folded` に入ります。同じテキストが複数のリリースにある場合は、最新のリリースに 1 件だけ載せ、ほかのリリースを `also_in` に示します。確認したコンポーネントには必ずあり、該当する項目がなければ `[]` です。 |
 | `evidence` | `before_upgrade` の項目 | `array` | ブリーフィングのアップグレード前の確認事項のうち、`body` がなく、根拠がある項目にだけ含まれます。その項目の根拠となるリリースノートの行を原文のまま引用したもの（`quote`）と出典（`source`）・URL（`url`）を、`get_release` の `evidence` と同じ形で持ちます。タイトルにない詳細があれば、この引用から読み取れます。本文がある項目には含まれず、その根拠は `get_release(project, version, changes: [id])` で取得します。1.3.0 以降。 |
-| `changes` | コンポーネント | `array` | 判断が必要な種類。`security`・`breaking`・`deprecations`・`important_fixes`。本文付きで返す上限は、種類ごとにそれぞれ 20、20、10、10 件です。セキュリティは深刻度の高い順に並び、同じ深刻度の中とほかの種類では、対応が必要な変更（`action_required`・`also_required`・`stated` か `inferred` の `no_downgrade` または `removed_in`）が先に来ます。残りの 3 種類は `summary.counts` に件数だけあり、`get_release` にすべてあります |
+| `changes` | コンポーネント | `array` | 判断が必要な種類。`security`・`breaking`・`deprecations`・`important_fixes`。本文付きで返す上限は、種類ごとにそれぞれ 20、20、10、10 件です。セキュリティは深刻度の高い順に並び、同じ深刻度の中とほかの種類では、対応が必要な変更（`action_required`・`also_required`・`stated` か `inferred` の `no_downgrade` または `removed_in`）が先に来ます。残りの 3 種類は `summary.counts` に件数だけあり、`get_release` にすべてあります。アドバイザリ番号のあるセキュリティ変更には `get_release` と同様に `advisory_owner` が含まれます（意味は上のリリースデータ構造の表を参照）。ルートのステップ行（`must_read`・`lines`）にはなく、ステップの `next` が返すブリーフィングには含まれます |
 | `changes_omitted` | コンポーネント | `object` | 種類ごとに、`changes` に入らなかった変更の件数。`changes` には、セキュリティでは深刻度の高い変更を、同じ深刻度の中とほかの種類では対応が必要な変更を優先して残します。同じリリース内の別の変更と同じアドバイザリを挙げるセキュリティ変更もここに数えます。種類ごとに、`summary.counts` は `changes` の件数、`changes_omitted`、`excluded_on_branch.security`、`also_in` が示すバックポートの件数の合計と一致します。ここに数えた変更のうち、セキュリティ・破壊的変更・非推奨は、すべて `changes_more` に 1 件 1 行で載ります。 |
-| `changes_more` | コンポーネント | `array` | `changes_omitted` に数えたセキュリティ・破壊的変更・非推奨を、範囲がどれだけ長くても省略せず、1 件 1 行で載せます。バックポート（項目の `also_in` にあるバージョン）と、稼働中バージョンのブランチですでに修正された変更（`excluded_on_branch`）は含みません。各行には `version`、`id`、`kind`、`title`、セキュリティの場合のみ `severity`、`affects`（`text`、`status`）、`also_in` を含みます。変更が求める対応は `action_required: true`、`also_required: true`、`no_downgrade: true`、`removed_in`（`text`、`status`）の印だけで示し、何をすべきかは変更の本文にあります。`no_downgrade` と `removed_in` の印は、`stated` または `inferred` の場合にだけ付きます。同じリリース内の別の変更（項目、または項目の `also_in` にあるバックポート）と同じアドバイザリを挙げるセキュリティ変更も含みます。`changes` の上限 10 件を超える重大な修正は `changes_omitted` で件数だけを数えますが、`kinds` に `important_fixes` を指定すると、それぞれの行も返します。行の本文と根拠は `get_release(project, version, changes: [id])` で取得できます。1.2.0 以降。 |
+| `changes_more` | コンポーネント | `array` | `changes_omitted` に数えたセキュリティ・破壊的変更・非推奨を、範囲がどれだけ長くても省略せず、1 件 1 行で載せます。バックポート（項目の `also_in` にあるバージョン）と、稼働中バージョンのブランチですでに修正された変更（`excluded_on_branch`）は含みません。各行には `version`、`id`、`kind`、`title`、セキュリティ変更にだけ付く `severity` と `advisory_owner`（`advisory_owner` はアドバイザリ番号のある行のみ）、`affects`（`text`、`status`）、`also_in` を含みます。変更が求める対応は `action_required: true`、`also_required: true`、`no_downgrade: true`、`removed_in`（`text`、`status`）の印だけで示し、何をすべきかは変更の本文にあります。`no_downgrade` と `removed_in` の印は、`stated` または `inferred` の場合にだけ付きます。同じリリース内の別の変更（項目、または項目の `also_in` にあるバックポート）と同じアドバイザリを挙げるセキュリティ変更も含みます。`changes` の上限 10 件を超える重大な修正は `changes_omitted` で件数だけを数えますが、`kinds` に `important_fixes` を指定すると、それぞれの行も返します。行の本文と根拠は `get_release(project, version, changes: [id])` で取得できます。1.2.0 以降。 |
 | `affects` | 変更 | `object` | 変更が誰に当てはまるかを決めます。`stated`・`inferred`：稼働中の設定でそれが成り立つときだけ当てはまるので、確認してから報告してください。`not_stated`：ノートが範囲を絞っていないので、タイトルが特定のものを指していない限り、すべてのインストールに当てはまると見なしてください |
 | `also_in` | 変更 | `array` | 範囲内で、同じアドバイザリを別のブランチで修正したリリースのバージョン。アップグレード前の確認事項では、同じテキストを含むほかのリリースを示します。表の下の説明を参照 |
 | `note` | コンポーネント | `string` | 何を除外したか、または何ができなかったかと、その理由。表の下の説明を参照 |
@@ -383,6 +384,7 @@ ratatosk-mcp が提供する 6 つのツールの詳細リファレンスです�
             "CVE-2026-73499",
             "GHSA-xg4h-6gfc-h4m8"
           ],
+          "advisory_owner": "this_project",
           "affects": {
             "text": "authenticated clusters with exact-key READ grants",
             "status": "stated"
@@ -410,6 +412,7 @@ ratatosk-mcp が提供する 6 つのツールの詳細リファレンスです�
           "kind": "security",
           "title": "Infinite loop in `norm.Iter` on invalid UTF-8 fixed",
           "severity": null,
+          "advisory_owner": "dependency",
           "affects": {
             "text": "code using `golang.org/x/text` `norm.Iter`",
             "status": "inferred"
@@ -519,6 +522,7 @@ ratatosk-mcp が提供する 6 つのツールの詳細リファレンスです�
         "CVE-2026-73499",
         "GHSA-xg4h-6gfc-h4m8"
       ],
+      "advisory_owner": "this_project",
       "affects": {
         "text": "authenticated clusters with exact-key READ grants",
         "status": "stated"
@@ -541,6 +545,7 @@ ratatosk-mcp が提供する 6 つのツールの詳細リファレンスです�
       "kind": "security",
       "title": "Infinite loop in `norm.Iter` on invalid UTF-8 fixed",
       "severity": null,
+      "advisory_owner": "dependency",
       "affects": {
         "text": "code using `golang.org/x/text` `norm.Iter`",
         "status": "inferred"
@@ -706,6 +711,7 @@ ratatosk-mcp が提供する 6 つのツールの詳細リファレンスです�
         "CVE-2026-59818",
         "GHSA-3wh4-j44w-pg92"
       ],
+      "advisory_owner": "this_project",
       "affects": {
         "text": "Split HTTP and gRPC client endpoints configured with `--listen-client-http-urls` and `--client-crl-file`",
         "status": "stated"
