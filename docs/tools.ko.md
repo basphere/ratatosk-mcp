@@ -802,6 +802,7 @@
 |---|---|---|---|---|
 | `q` | `string` | 예 | 없음 | 검색어(2~200자) |
 | `project` | `string` | 아니요 | 모든 프로젝트 | 지정한 프로젝트의 릴리스만 검색하는 필터로, 결과의 세 배열 모두에 적용됩니다. 1.2.0부터. |
+| `limit` | `integer` | 아니요 | 20 | 각 배열에서 앞의 `limit`건을 반환합니다. 1~200을 지정할 수 있으며, 생략하거나 `0`을 지정하면 20건을 반환합니다. 이 범위를 벗어나면 `limit must be 1–200 (default 20)` 오류가 발생합니다. ratatosk.io가 배열마다 두는 상한도 적용되어 `in_analysis`는 200건, 나머지 배열은 각각 100건을 넘지 않습니다. 1.3.0부터. |
 
 ### 결과 필드
 
@@ -810,11 +811,14 @@
 | `in_analysis` | `array` | 정리된 변경이나 업그레이드 전 확인 항목 또는 프로젝트 이름·버전(`matched.kind: "release"`)이 일치한 릴리스 |
 | `in_release_notes` | `array` | 릴리스 노트 원문이 일치한 릴리스 |
 | `in_linked_documents` | `array` | 노트가 링크한 문서가 일치한 릴리스 |
-| `matches` | `array` | 변경 항목이나 업그레이드 전 확인 항목이 `q`와 일치해 검색된 `in_analysis` 릴리스에 붙습니다. 릴리스마다 `q`와 일치한 변경 항목이나 업그레이드 전 확인 항목을 최대 20개 담습니다. 항목마다 `id`, `kind`, `title`이 있고, 업그레이드 전 확인 항목이면 `kind`는 `before_upgrade`입니다. `matched`는 그중 첫 항목만 가리킵니다. 이런 릴리스 가운데 처음 8개에만 붙습니다. 접어 둔 의존성 줄이 `q`와 일치해 검색된 릴리스(`matched`의 종류가 `dependency_updates`이고 제목이 없는 경우)에는 나열할 항목이 없어 `matches`가 없습니다. 1.2.0부터. |
-| `matches_omitted` | `integer` | 그 릴리스에서 20개를 넘어 더 일치한 항목 수입니다. 1.2.0부터. |
-| `matches_not_computed` | `integer` | 응답 최상위에 있으며, 변경 항목이나 업그레이드 전 확인 항목이 검색어와 일치해 찾은 `in_analysis` 릴리스 중 `matches`가 붙지 않은 수입니다. 한 번 호출에 최대 8개 릴리스까지만 읽으므로, 그 뒤의 릴리스와 읽지 못한 릴리스가 이 값에 포함됩니다. `project`로 범위를 좁히면 이 제한에 걸린 릴리스도 조회할 수 있습니다. 1.2.0부터. |
+| `totals` | `object` | 응답 최상위에 있으며, 세 배열(`in_analysis` · `in_release_notes` · `in_linked_documents`)을 자르기 전에 일치한 릴리스 수입니다(`project`를 지정하면 그 프로젝트 안에서 집계). 어떤 배열의 결과 수가 이 수보다 적으면 `limit`이나 상한에서 잘린 것입니다. ratatosk.io가 보낸 값을 그대로 실으며, 이 값을 보내지 않는 서버의 응답에는 이 필드가 없습니다. 1.3.0부터. |
+| `matches` | `array` | `in_analysis`의 모든 릴리스에 포함되며, 그 릴리스에서 `q`와 일치한 변경 항목과 업그레이드 전 확인 항목을 최대 20개까지 `id` · `kind` · `title`로 담습니다(20개를 넘은 수는 `matches_omitted`). `kind`는 일곱 종류 가운데 하나이거나 업그레이드 전 확인 항목이면 `before_upgrade`이고, `title`은 영어이며 제목이 없으면 `null`입니다. 업그레이드 전 확인 항목이 먼저 나오고, 이어서 변경 항목이 릴리스의 `changes` 순서(종류 순서 `security` → `breaking` → `deprecations` → `important_fixes` → `enhancements` → `dependency_updates` → `other`, 같은 종류 안에서는 화면 순서)로 정렬됩니다. 프로젝트 이름이나 버전으로 일치한 릴리스(`matched.kind`가 `release`) 또는 접어 둔 의존성 줄로만 일치한 릴리스에서는 빈 배열입니다. 접어 둔 의존성 줄은 항목이 아니므로 `id`가 없습니다. 이 경우 `matched`의 `kind`는 `dependency_updates`이고 `title`은 없습니다. `matched`는 그 릴리스에서 일치한 것 하나를 가리키며, 대개 `matches`의 첫 항목과 같습니다. 같은 종류 안에서는 접어 둔 의존성 줄이 항목보다 먼저 선택될 수 있으므로 `matched`가 접어 둔 의존성 줄일 수도 있습니다. 이 줄은 항목이 아니어서 `matches`에 들지 않지만, 이때도 `matches`가 비어 있지 않을 수 있습니다. 1.2.0부터. |
+| `matches_omitted` | `integer` | 그 릴리스에서 `matches`의 20개를 넘어 더 일치한 항목 수입니다. 넘치지 않으면 이 필드는 없습니다. 1.2.0부터. |
+| `matches_not_computed` | `integer` | 응답 최상위에 있으며, 응답에 실린 `in_analysis` 릴리스 가운데 프로젝트 이름이나 버전으로 일치한 것이 아닌데 `matches` 없이 온 릴리스 수입니다. 보통 0이며, 0이 아니면 ratatosk.io가 그 릴리스들의 항목 목록을 보내지 않은 것입니다. 1.2.0부터. |
 
-`in_analysis` 배열에서는 프로젝트 이름이나 버전이 검색어와 일치한 릴리스(`matched.kind`가 `"release"`인 결과)가 먼저 나오고, 변경 항목이 일치한 릴리스가 그다음에 나오며, 각 그룹은 최근에 발행된 릴리스부터 정렬됩니다. `in_release_notes`와 `in_linked_documents` 배열은 최근에 발행된 릴리스부터 정렬됩니다. `in_analysis`는 200건, `in_release_notes`와 `in_linked_documents`는 각각 100건까지 반환합니다. 상한을 넘는 결과가 더 있어도 응답에는 그 사실이 표시되지 않습니다. 어느 배열의 결과 수가 상한과 같으면 검색어(`q`)를 더 구체적으로 입력합니다. `project`는 서버가 이미 상한에서 자른 배열에 적용되므로 배열이 길면 `q`도 함께 좁힙니다. `matches`는 릴리스를 영어로 읽습니다. 제목과 본문은 영어로 나오며, 근거 인용과 보안 공지 번호는 발행된 그대로입니다. 사이트 색인에는 한국어와 일본어 글도 있으므로 해당 언어의 검색어로 릴리스를 찾을 수 있습니다. 영어가 아닌 글에서 일치하면 다른 변경은 `matches`에 나오지 않을 수 있지만, `matched`가 가리키는 항목은 항상 포함됩니다. 항목의 본문과 근거는 해당 id를 `get_release(project, version, changes: [id, …])`에 넘겨 읽습니다.
+`in_analysis` 배열에서는 프로젝트 이름이나 버전이 일치한 릴리스(`matched.kind: "release"`)가 먼저 나오고 항목이 일치한 릴리스가 이어지며, 각각 최근 발행순으로 정렬됩니다. `in_release_notes`와 `in_linked_documents` 배열도 최근 발행순으로 정렬됩니다. 배열별 상한은 `in_analysis` 200건, `in_release_notes` 100건, `in_linked_documents` 100건이며, `limit`(기본값 20)은 각 배열의 앞부분만 남깁니다. `limit`을 지정한 응답은 상한까지 받은 응답에서 배열별 앞부분만 남긴 것과 순서와 내용이 같습니다. 배열이 잘렸는지는 `totals`로 확인하며, 어떤 배열의 결과 수가 `totals`의 수보다 적으면 일치한 릴리스가 더 있으므로 `limit`을 상한까지 올리거나 `project` 또는 `q`로 범위를 좁힙니다. ratatosk.io는 배열을 자르기 전에 `project`로 걸러 내므로, 흔한 검색어로 찾아도 그 프로젝트의 릴리스가 다른 프로젝트의 릴리스에 밀려 빠지지 않습니다.
+
+`matches`는 ratatosk.io의 검색 색인에서 오며 `matched`를 고를 때와 같은 방식으로 일치합니다. 이 색인에는 영어 · 한국어 · 일본어로 정리된 글, 보안 공지 번호, 근거로 인용한 릴리스 노트 줄이 모두 들어 있어 한국어나 일본어 검색어로도 릴리스를 찾고 일치한 항목이 `matches`에 실립니다. 제목과 본문은 영어로 반환되며, 근거 인용과 보안 공지 번호는 발행된 원문 그대로 유지됩니다. 일치한 항목의 본문과 근거는 그 `id`를 `get_release(project, version, changes: [id, …])`에 넘겨 읽습니다.
 
 ### 호출 예시
 
@@ -828,6 +832,11 @@
 {
   "matches_not_computed": 0,
   "query": "GHSA-3wh4-j44w-pg92",
+  "totals": {
+    "in_analysis": 3,
+    "in_release_notes": 0,
+    "in_linked_documents": 0
+  },
   "in_analysis": [
     {
       "project": "etcd",
@@ -972,7 +981,7 @@
 | 필수 파라미터 누락 | 전체 | `project is required`, `project and from are required`, `components is required` | 빠진 파라미터를 넣어 다시 호출 |
 | `components` 원소에 `project` 없음 | `check_stack` | `component 1 has no project (keys received: …)` | 오류 메시지에 함께 제시된 예시 형식으로 다시 호출 |
 | 컴포넌트 100개 초과 | `check_stack` | `too many components: 120 (max 100)` | 여러 차례로 나누어 호출 |
-| 허용되지 않는 값 | 전체 | `detail must be "brief" or "full"`, `kind must be one of …`, `kinds: unknown kind`, `kinds: a briefing lists …`, `changes: 51 ids, at most 50`, `pass changes or kinds, not both`, `changes name 11 releases`, `sets both same_minor and target_version`, `same_minor and to are both set`, `since must be a date, YYYY-MM-DD`, `q must be 2–200 characters` | 오류 메시지에 안내된 허용 값으로 다시 호출 |
+| 허용되지 않는 값 | 전체 | `detail must be "brief" or "full"`, `kind must be one of …`, `kinds: unknown kind`, `kinds: a briefing lists …`, `changes: 51 ids, at most 50`, `pass changes or kinds, not both`, `changes name 11 releases`, `sets both same_minor and target_version`, `same_minor and to are both set`, `since must be a date, YYYY-MM-DD`, `q must be 2–200 characters`, `limit must be 1–200 (default 20)` | 오류 메시지에 안내된 허용 값으로 다시 호출 |
 | 같은 태그 계열에서 분석된 모든 릴리스보다 높은 `from`, 또는 분석된 릴리스가 없는 태그 계열의 `from` | `check_upgrade` | `HTTP 404`, `is newer than every analyzed release`, `no analyzed release of … in the release line` | 실행 중인 버전을 다시 확인하고, 오류 메시지의 태그 예시처럼 태그 계열 접두사를 포함해 다시 호출 |
 | 범위 안 릴리스 60개 초과 | `check_upgrade` | `HTTP 400`, `101 releases between v0.0.1 and v1.0.76`, `(max 60)` | `to`를 지정해 구간을 나누어 호출 |
 | 호출 한도 초과 | 전체 | `HTTP 429` | 잠시 후 다시 호출. 여러 프로젝트는 한 번의 `check_stack` 호출로 묶음 |

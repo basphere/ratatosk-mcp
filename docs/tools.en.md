@@ -954,6 +954,7 @@ id such as `GHSA-3wh4` finds the full one. A complete id (`CVE-2026-1234`,
 |---|---|---|---|---|
 | `q` | `string` | yes | none | The query, 2–200 characters |
 | `project` | `string` | no | every project | Only that project's releases, in all three arrays. Since 1.2.0. |
+| `limit` | `integer` | no | 20 | Number of results returned from the front of each of the three arrays: 1–200 (omitted or `0` uses 20; values outside the range return an error, `limit must be 1–200 (default 20)`, rather than being clamped). ratatosk.io sets per-array caps of 200 for `in_analysis` and 100 for each of the other arrays; even with `limit` 200, `in_release_notes` returns at most 100. Since 1.3.0. |
 
 ### Response fields
 
@@ -962,25 +963,32 @@ id such as `GHSA-3wh4` finds the full one. A complete id (`CVE-2026-1234`,
 | `in_analysis` | `array` | Releases where a change or before-upgrade item matched, or the project name or version (`matched.kind: "release"`) |
 | `in_release_notes` | `array` | Releases where the release notes matched |
 | `in_linked_documents` | `array` | Releases where a document the notes link matched |
-| `matches` | `array` | On an `in_analysis` release matched through an item: every item of that release that matches `q` (`id`, `kind`, `title`; `kind` is `before_upgrade` for a before-upgrade item), up to 20. `matched` names only the first. Given for the first 8 such releases of the answer; a release matched through a folded dependency line (`matched` with kind `dependency_updates` and no title) has no item to list and carries none. Since 1.2.0. |
-| `matches_omitted` | `integer` | How many more items of that release match, past 20. Since 1.2.0. |
-| `matches_not_computed` | `integer` | At the top of the answer: how many `in_analysis` releases matched through an item carry no `matches`, because one call reads at most 8 releases or a release could not be read. Narrow with `project` to reach them. Since 1.2.0. |
+| `totals` | `object` | At the top level: matched release counts per array (`in_analysis`, `in_release_notes`, `in_linked_documents`) before truncation, scoped to that project when `project` is set. If an array holds fewer results than its count here, it was truncated at `limit` or the cap. Passed through from ratatosk.io, and absent if the upstream server does not return it. Since 1.3.0. |
+| `matches` | `array` | Present on every `in_analysis` release: every change item and before-upgrade item in that release matching `q` (`id`, `kind`, `title`), up to 20 (overflow counted in `matches_omitted`). `kind` is one of the seven kinds or `before_upgrade`, and `title` is in English or `null` when untitled. Ordered with before-upgrade items first, then change items in the release's `changes` order (`security` → `breaking` → `deprecations` → `important_fixes` → `enhancements` → `dependency_updates` → `other`, screen order within each kind). Empty array when matched by project name or version (`matched.kind` is `release`) or only by a folded dependency line (`matched` has kind `dependency_updates` and no title, since that line is not an item and has no `id`). `matched` names one match in the release, usually the first item in `matches`. Within a kind, folded dependency lines take precedence over items, so `matched` may be a folded dependency line (`kind` is `dependency_updates` and there is no `title`); that line is not an item and is not included in `matches`, which may still be non-empty. Since 1.2.0. |
+| `matches_omitted` | `integer` | Number of additional matching items in that release past the 20 in `matches`. Absent when there are 20 or fewer. Since 1.2.0. |
+| `matches_not_computed` | `integer` | At the top level: number of `in_analysis` releases in the response that were not matched by project name or version yet arrived without `matches`. Normally 0; a nonzero value means ratatosk.io did not send item lists for those releases. Since 1.2.0. |
 
-`in_release_notes` and `in_linked_documents` list the newest releases first. In
-`in_analysis`, releases whose project name or version matched the query
-(`matched.kind: "release"`) come first, followed by releases where a change item
-matched the query; each set is ordered newest first. The arrays contain at most
-200 (`in_analysis`), 100 (`in_release_notes`) and 100 (`in_linked_documents`)
-releases.
-Truncated results are not marked, so narrow `q` if an array reaches its limit.
-`project` is applied to those arrays as the server capped them, so narrow `q`
-as well when one is long. `matches` reads releases in English. Titles and
-bodies are in English; evidence quotes and advisory IDs remain as published.
-The site index also includes Korean and Japanese text, so search terms in those
-languages can find releases. When a match comes from a non-English text, other
-changes may not appear in `matches`, but the item named by `matched` is always
-included. Pass its ids to `get_release(project, version, changes: [id, …])` for
-their body and evidence.
+In `in_analysis`, releases matched by project name or version
+(`matched.kind: "release"`) come first, followed by releases matched through an
+item, each set ordered newest published first; `in_release_notes` and
+`in_linked_documents` also list the newest published releases first. The arrays
+have caps of 200 (`in_analysis`), 100 (`in_release_notes`), and 100
+(`in_linked_documents`) releases, and `limit` (default 20) keeps only the front
+of each array with the same order and content as taking the front of a response
+fetched up to each array's cap. Check `totals` to see whether an array was
+truncated: if an array holds fewer releases than its count in `totals`, more
+releases matched, so raise `limit` (up to the cap) or narrow with `project` or
+`q`. `project` filters on ratatosk.io before the arrays are cut, so a common
+query does not let other projects' releases crowd out that project's releases.
+
+`matches` comes from ratatosk.io's search index using the same matching that
+picks `matched`. Because that index holds summarized text in English, Korean,
+and Japanese alongside advisory ids and quoted release-note lines, queries in
+Korean or Japanese also find releases and populate `matches`. Titles and bodies
+are returned in English, while evidence quotes and advisory ids remain as
+published. Pass the matched `id`s to
+`get_release(project, version, changes: [id, …])` to read their body and
+evidence.
 
 ### Example call
 
@@ -994,6 +1002,11 @@ their body and evidence.
 {
   "matches_not_computed": 0,
   "query": "GHSA-3wh4-j44w-pg92",
+  "totals": {
+    "in_analysis": 3,
+    "in_release_notes": 0,
+    "in_linked_documents": 0
+  },
   "in_analysis": [
     {
       "project": "etcd",
@@ -1139,7 +1152,7 @@ If an argument is invalid or an upstream API call fails, the tool returns
 | A required parameter is missing | all | `project is required`, `project and from are required`, `components is required` | Supply the missing parameter and retry |
 | An element of `components` has no `project` | `check_stack` | `component 1 has no project (keys received: …)` | Add `project` to the component object and retry |
 | More than 100 components | `check_stack` | `too many components: 120 (max 100)` | Split them over several calls |
-| A value that is not accepted | all | `detail must be "brief" or "full"`, `kind must be one of …`, `kinds: unknown kind`, `kinds: a briefing lists …`, `changes: 51 ids, at most 50`, `pass changes or kinds, not both`, `changes name 11 releases`, `sets both same_minor and target_version`, `same_minor and to are both set`, `since must be a date, YYYY-MM-DD`, `q must be 2–200 characters` | Retry with a value the error allows |
+| A value that is not accepted | all | `detail must be "brief" or "full"`, `kind must be one of …`, `kinds: unknown kind`, `kinds: a briefing lists …`, `changes: 51 ids, at most 50`, `pass changes or kinds, not both`, `changes name 11 releases`, `sets both same_minor and target_version`, `same_minor and to are both set`, `since must be a date, YYYY-MM-DD`, `q must be 2–200 characters`, `limit must be 1–200 (default 20)` | Retry with a value the error allows |
 | A `from` newer than every analyzed release on its line, or on a line with none | `check_upgrade` | `HTTP 404`, `is newer than every analyzed release`, `no analyzed release of … in the release line` | Re-read the running version; pass it with its release-line prefix, as the tags in the error show |
 | More than 60 releases in range | `check_upgrade` | `HTTP 400`, `101 releases between v0.0.1 and v1.0.76`, `(max 60)` | Set `to` to an earlier version and check the range in smaller steps |
 | Rate limit reached | all | `HTTP 429` | Wait, then retry. For several projects, make one `check_stack` call |

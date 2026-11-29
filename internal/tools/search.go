@@ -39,28 +39,29 @@ func searchDef() *mcp.Tool {
 	return &mcp.Tool{
 		Name:        "search",
 		Annotations: &mcp.ToolAnnotations{Title: "Search releases", ReadOnlyHint: true},
-		Description: "Find releases by an advisory id (CVE-…, GHSA-…), a configuration flag, or text, as the " +
-			"website's search does. q matches case-insensitively anywhere in the text, so a partial id finds the full " +
-			"one. A complete advisory ID (CVE-2026-1234, GHSA-xxxx-xxxx-xxxx) matches only that ID. Three groups: in_analysis (a change or before-upgrade item matched, or the project name or version; " +
-			"matched names its kind, release for the latter, and title), in_release_notes (the release notes matched; excerpt shows where) and " +
-			"in_linked_documents (a document the notes link matched). in_analysis lists releases matched by project name " +
-			"or version first, then releases matched through a change item, each set newest first; the other two groups " +
-			"list releases newest first. project keeps one project's releases, before anything is cut. limit keeps the " +
-			"first results of each group (default 20, at most 200; the server caps the groups at 200, 100 and 100). " +
-			"totals, at the top, counts each group before the cut: a group shorter than its count was cut — raise limit " +
-			"or narrow q. Each in_analysis release carries matches: every item of that release that matches q (id, kind, " +
-			"title; up to 20, matches_omitted counts the rest); it is empty for a release matched by its name or version, " +
-			"or only through a folded dependency line (matched kind dependency_updates, no title). matches_not_computed, " +
-			"at the top, counts the in_analysis releases not matched by name or version that come without matches, " +
-			"because the server could not list them; it is normally 0. q is 2–200 characters. Drill in with get_release(project, version, " +
-			"changes:[id, …]) for the matched items' body and evidence. " + DataNote,
+		Description: "Find releases by advisory id (CVE-…, GHSA-…), configuration flag, or text, using the same matching as " +
+			"search on the ratatosk.io website. q (2–200 characters) matches case-insensitively anywhere in the text, " +
+			"so a partial id finds the full one; a complete advisory id (CVE-2026-1234, GHSA-xxxx-xxxx-xxxx) matches " +
+			"only that id. Results come in three groups: in_analysis (change item, before-upgrade item, or project " +
+			"name or version matched; matched gives kind, release for name or version, and title), in_release_notes " +
+			"(release notes matched; excerpt shows where), and in_linked_documents (linked document matched). " +
+			"in_analysis puts name or version matches first, then change-item matches, each set newest published " +
+			"first; the other two groups are newest published first. project keeps one project's releases, applied " +
+			"before any cut. limit keeps the front of each group (default 20, max 200; server caps are 200, 100, and " +
+			"100). totals (top level) counts each group before the cut: if a group has fewer releases than its totals " +
+			"count, it was truncated, so raise limit (up to the cap) or narrow with project or q. Each in_analysis " +
+			"release carries matches: every matching item (id, kind, title; up to 20, rest in matches_omitted), or an " +
+			"empty array when matched by name or version or only through a folded dependency line (matched kind " +
+			"dependency_updates, no title). matches_not_computed (top level) counts in_analysis releases not matched " +
+			"by name or version that arrive without matches when ratatosk.io did not return those releases' item " +
+			"lists; normally 0. Read full body and evidence with get_release(project, version, changes:[id, …]). " + DataNote,
 	}
 }
 
 type searchArgs struct {
 	Q       string `json:"q" jsonschema:"advisory id (CVE-…, GHSA-…), configuration flag, project, version or text; 2–200 characters"`
 	Project string `json:"project,omitempty" jsonschema:"project slug, e.g. cilium: only that project's releases; omit for every project"`
-	Limit   int    `json:"limit,omitempty" jsonschema:"results per group, 1–200, default 20; totals counts each group before the cut"`
+	Limit   int    `json:"limit,omitempty" jsonschema:"results per group, 1–200 (default 20); totals counts each group before the cut"`
 }
 
 func (h *handlers) searchTool(ctx context.Context, req *mcp.CallToolRequest, args searchArgs) (*mcp.CallToolResult, any, error) {

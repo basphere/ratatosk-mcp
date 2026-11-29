@@ -834,6 +834,7 @@ ratatosk-mcp が提供する 6 つのツールの詳細リファレンスです�
 |---|---|---|---|---|
 | `q` | `string` | はい | なし | 検索語。2〜200 文字 |
 | `project` | `string` | いいえ | すべてのプロジェクト | 指定したプロジェクトのリリースだけを検索します。結果にある 3 つの配列すべてに適用されます。1.2.0 以降。 |
+| `limit` | `integer` | いいえ | 20 | 各配列の先頭から `limit` 件を返します。指定できる値は 1〜200 です。省略するか `0` を指定すると 20 件になります。範囲外の値は範囲内に丸めず、エラー（`limit must be 1–200 (default 20)`）を返します。ratatosk.io が配列ごとに設ける上限もあり、`in_analysis` は 200 件、ほかの配列はそれぞれ 100 件を超えません。1.3.0 以降。 |
 
 ### 応答の欄
 
@@ -842,15 +843,14 @@ ratatosk-mcp が提供する 6 つのツールの詳細リファレンスです�
 | `in_analysis` | `array` | 変更やアップグレード前の確認項目、またはプロジェクト名やバージョン（`matched.kind: "release"`）が一致したリリース |
 | `in_release_notes` | `array` | リリースノートが一致したリリース |
 | `in_linked_documents` | `array` | ノートがリンクする文書が一致したリリース |
-| `matches` | `array` | `q` に一致した項目の一覧です。変更やアップグレード前の確認事項が一致して見つかった `in_analysis` のリリースに付きます。各項目には `id`、`kind`、`title` があり、アップグレード前の確認事項の `kind` は `before_upgrade` です。1 リリースにつき最大 20 件で、`matched` はその先頭の項目だけを示します。このようなリリースのうち、応答の先頭から 8 件にだけ付きます。折りたたまれた依存関係の行で一致したリリース（`matched` の `kind` が `dependency_updates` で `title` がないもの）には、一覧にする項目がないため `matches` は付きません。1.2.0 以降。 |
-| `matches_omitted` | `integer` | そのリリースで一致した項目のうち、`matches` の上限 20 件を超えた件数。1.2.0 以降。 |
-| `matches_not_computed` | `integer` | 応答の最上位にあります。項目が一致して見つかった `in_analysis` のリリースのうち、`matches` が付かなかったリリースの件数です。1 回の呼び出しで読むリリースは最大 8 件なので、それを超えたリリースと、読み取れなかったリリースがここに数えられます。`project` で絞ると、これらのリリースにたどり着けます。1.2.0 以降。 |
+| `totals` | `object` | 応答の最上位にあり、各配列（`in_analysis`・`in_release_notes`・`in_linked_documents`）を切り詰める前に一致したリリース数です（`project` を指定した場合はそのプロジェクト内での件数）。配列の結果数がこの数より少なければ、`limit` または上限で切り詰められています。ratatosk.io の値をそのまま返し、この値を返さないサーバーの応答にはこのフィールドがありません。1.3.0 以降。 |
+| `matches` | `array` | `in_analysis` の各リリースにあり、そのリリースで `q` に一致した変更項目とアップグレード前の確認事項を最大 20 件まで `id`・`kind`・`title` で収めます（超過分は `matches_omitted`）。`kind` は 7 つの種類のいずれか、アップグレード前の確認事項なら `before_upgrade` で、`title` は英語、タイトルがなければ `null` です。アップグレード前の確認事項が先頭に並び、続く変更項目はリリースの `changes` と同じ順（種類順 `security` → `breaking` → `deprecations` → `important_fixes` → `enhancements` → `dependency_updates` → `other`、同じ種類内は表示順）です。プロジェクト名やバージョンで一致したリリース（`matched.kind` が `release`）と、折りたたんだ依存関係の行だけで一致したリリース（`matched` の `kind` が `dependency_updates` で `title` がなく、項目ではないため `id` がない）では空の配列になります。`matched` はそのリリースで一致したものを 1 件示し、通常は `matches` の先頭項目です。同じ種類内では折りたたんだ依存関係の行が項目より先に選ばれるため、`matched` がその行を示す場合があります（`kind` は `dependency_updates`、`title` はありません）。その行は項目ではないため `matches` には入りませんが、この場合も `matches` が空でないことがあります。1.2.0 以降。 |
+| `matches_omitted` | `integer` | そのリリースで `matches` の 20 件を超えて一致した項目数です。20 件以下ならこのフィールドはありません。1.2.0 以降。 |
+| `matches_not_computed` | `integer` | 応答の最上位にあり、応答に含まれる `in_analysis` リリースのうち、プロジェクト名やバージョン以外で一致したのに、`matches` が付いていないリリースの件数です。通常は 0 で、0 以外は ratatosk.io が項目一覧を返さなかったことを示します。1.2.0 以降。 |
 
-各配列には、公開日が新しいリリースから順に、`in_analysis` は 200 件、
-`in_release_notes` と `in_linked_documents` は 100 件までのリリースが含まれます。
-ただし `in_analysis` では、プロジェクト名やバージョンが一致したリリース（`matched.kind: "release"`）が先に並び、その後に変更項目が一致したリリースが続きます（それぞれ公開日が新しい順）。
-切り捨てを示す印はないため、配列が上限に達した場合は `q` をより具体的に指定して
-ください。`project` は、サーバーがすでに上限を適用した配列に対して絞り込みます。配列が長い場合は `q` も絞ってください。`matches` は各リリースを英語で読み取り、タイトルと本文は英語、根拠の引用とアドバイザリ ID は公開された原文のままになります。サイトの索引には韓国語や日本語の記述も含まれるため、韓国語や日本語の検索語でもリリースが見つかります。英語以外の記述で一致したほかの変更は `matches` に現れない場合がありますが、`matched` が指す項目は常に `matches` に含まれます。項目の本文と根拠は、その ID を `get_release(project, version, changes: [id, …])` に渡して取得できます。
+`in_analysis` 配列ではプロジェクト名やバージョンが一致したリリース（`matched.kind: "release"`）が先に並び、続いて項目が一致したリリースが並びます。どちらも公開日の新しい順です。`in_release_notes` と `in_linked_documents` 配列も公開日の新しい順です。配列の上限は `in_analysis` が 200 件、`in_release_notes` と `in_linked_documents` が各 100 件で、`limit`（既定 20）は各配列の先頭部分だけを残します。`limit` を指定した応答は、上限まで取得した応答から各配列の先頭部分だけを残したものと順序も内容も同じです。配列が切り詰められたかは `totals` で確認でき、配列の結果数が `totals` の数より少なければ一致したリリースがほかにもあるので、上限まで `limit` を上げるか、`project` や `q` で絞り込みます。`project` は ratatosk.io が配列を切り詰める前に適用するため、よく使われる検索語でも、そのプロジェクトのリリースがほかのプロジェクトのリリースに押し出されません。
+
+`matches` は ratatosk.io の検索索引から返され、`matched` を選ぶ際と同じ一致判定を使います。この索引には英語・韓国語・日本語の整理済みテキスト、アドバイザリ番号、根拠として引用したリリースノート行が含まれるので、韓国語や日本語の検索語でもリリースが見つかり、一致した項目が `matches` に入ります。タイトルと本文は英語で返り、根拠の引用とアドバイザリ番号は公開された原文のままです。一致した項目の本文と根拠は、その `id` を `get_release(project, version, changes: [id, …])` に渡して取得します。
 
 ### 呼び出し例
 
@@ -864,6 +864,11 @@ ratatosk-mcp が提供する 6 つのツールの詳細リファレンスです�
 {
   "matches_not_computed": 0,
   "query": "GHSA-3wh4-j44w-pg92",
+  "totals": {
+    "in_analysis": 3,
+    "in_release_notes": 0,
+    "in_linked_documents": 0
+  },
   "in_analysis": [
     {
       "project": "etcd",
@@ -1009,7 +1014,7 @@ ratatosk-mcp が提供する 6 つのツールの詳細リファレンスです�
 | 必須パラメーターの不足 | すべて | `project is required`、`project and from are required`、`components is required` | 不足しているパラメーターを加えて呼び直す |
 | `components` の要素に `project` がない | `check_stack` | `component 1 has no project (keys received: …)` | エラー文が示す形のとおりに呼び直す |
 | コンポーネントが 100 件を超える | `check_stack` | `too many components: 120 (max 100)` | 複数回に分けて呼び出す |
-| 受け付けない値 | すべて | `detail must be "brief" or "full"`、`kind must be one of …`、`kinds: unknown kind`、`kinds: a briefing lists …`、`changes: 51 ids, at most 50`、`pass changes or kinds, not both`、`changes name 11 releases`、`sets both same_minor and target_version`、`same_minor and to are both set`、`since must be a date, YYYY-MM-DD`、`q must be 2–200 characters` | エラー文が示す値で呼び直す |
+| 受け付けない値 | すべて | `detail must be "brief" or "full"`、`kind must be one of …`、`kinds: unknown kind`、`kinds: a briefing lists …`、`changes: 51 ids, at most 50`、`pass changes or kinds, not both`、`changes name 11 releases`、`sets both same_minor and target_version`、`same_minor and to are both set`、`since must be a date, YYYY-MM-DD`、`q must be 2–200 characters`、`limit must be 1–200 (default 20)` | エラー文が示す値で呼び直す |
 | 同じリリースラインの分析済みのどのリリースよりも新しい `from`、または分析済みリリースのないリリースラインの `from` | `check_upgrade` | `HTTP 404`、`is newer than every analyzed release`、`no analyzed release of … in the release line` | 稼働中バージョンを確認し直し、エラー文のタグのようにリリースラインの接頭辞を含めて呼び直す |
 | 範囲内のリリースが 60 件を超える | `check_upgrade` | `HTTP 400`、`101 releases between v0.0.1 and v1.0.76`、`(max 60)` | `to` を指定して区間を分けて呼び出す |
 | レート制限に達した | すべて | `HTTP 429` | しばらく待って呼び直す。複数のプロジェクトは `check_stack` 1 回にまとめる |
