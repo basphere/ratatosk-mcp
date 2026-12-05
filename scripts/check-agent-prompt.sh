@@ -56,6 +56,8 @@ CLAUSES=(
   "everything else is \"Could not check\""                 # the pre-answer re-check (P3 effect)
   "check_upgrade is the exception"                         # 1.0: the one tool that sends versions upstream
   "gaps lists where version numbers skip"                  # 1.0: unanalyzed releases inside a range are not "nothing"
+  "check_stack without detail first"                       # 1.3: the route is the first answer; a whole-range brief skips it
+  "not inspected, with its line and counts"                # an unopened step is reported as unread, never as no impact
 )
 
 fail=0
