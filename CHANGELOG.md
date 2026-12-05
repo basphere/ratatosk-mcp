@@ -5,6 +5,41 @@ Helm chart `appVersion`; see `docs/` for the release procedure.
 
 ## [Unreleased]
 
+## [1.3.1] — 2026-12-05
+
+### Fixed
+
+- **Agents configured by the chart or either kagent example manifest now
+  start upgrade checks by calling `check_stack` without `detail`, which
+  returns a route.** The shared instruction previously used
+  `detail: "brief"`; it predated 1.3.0, when omitting `detail` began
+  returning a route, so agents got one full-range `detail: "brief"` briefing
+  that can exceed the model's context window for long ranges or large
+  stacks. The instruction tells agents not to place changes in report
+  sections based on a route's one-line title alone, because routes list
+  changes by title only. Agents open steps using the call in each step's
+  `next`: every step for a latest-version question, or through the
+  operator-specified version when one is given. Unopened steps are listed as
+  not inspected in "Could not check", not as having no impact. The
+  four-section accounting rule and `before_upgrade` reading rule apply to
+  changes in opened briefings, not changes known only by route titles.
+  Changes on a briefing's `changes_more` lines also count; agents use
+  `get_release` for those they report. (Measured on 2026-12-05 by calling
+  `check_stack` directly once per mode without an agent, for a question
+  asking for the latest version of each component in the six-component stack
+  (the listed versions were running): kubernetes v1.36.5, containerd v2.2.9,
+  coredns v1.14.7, cilium v1.20.2, envoy v1.37.6, and metrics-server v0.9.0;
+  `detail: "brief"` returned about 238,000 characters and omitting `detail`
+  returned a route of about 116,000.) Opening all steps does not reduce
+  total read volume because the route is added; instead, the full-range
+  `detail: "brief"` answer is replaced by separate briefings, with the route
+  as the largest individual response. Server code and tool definitions are
+  unchanged from 1.3.0; only `server_version` differs in responses. With
+  `kagent.enabled=true`, `helm upgrade` to this chart version supplies the
+  new prompt. Example-manifest users must take the prompt from this
+  version's manifest and apply it; reapplying an existing copy leaves the
+  old prompt.
+
 ## [1.3.0] — 2026-11-29
 
 ### Changed
