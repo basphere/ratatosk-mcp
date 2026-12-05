@@ -14,7 +14,7 @@ ratatosk-mcp が提供する 6 つのツールの詳細リファレンスです�
 
 ツールの応答は英語のみで返され、Ratatosk の要約は英語、リリースノートからの引用箇所は公開された原文のままです。以前 `lang` パラメーターを受け取っていた 5 つのツール（`check_stack`、`check_upgrade`、`get_release`、`list_releases`、`search`）は、どのような値（`ko` や不正な値など）が渡されてもエラーにせず無視し、指定しなかった場合と同じ応答を返します。`list_projects` はもともと `lang` を受け取らないため、渡すと従来どおりエラーになります。応答に含まれるサイトリンク（`url`）も英語ページの URL です。
 
-> **2026-11-29 測定**：以下の応答はすべて、このサーバーを ratatosk.io の `/v2` API につないで得たものです。リリースデータは毎時増えるため、今日呼ぶと数値は異なりますが、応答の形は同じです。長い応答は `…` で省略しています。配列では先頭の数件を示し、`hint` と `read_first` のテキストは `…` に置き換えています。
+> **2026-12-05 測定**：以下の応答はすべて、このサーバーを ratatosk.io の `/v2` API につないで得たものです。リリースデータは毎時増えるため、今日呼ぶと数値は異なりますが、応答の形は同じです。長い応答は `…` で省略しています。配列では先頭の数件を示し、`hint` と `read_first` のテキストは `…` に置き換えています。
 
 1.0 は `/v2` を読みます。0.x の `list_changes`・`changes_by_entity`・`get_matter`
 は、それらが読んでいた `/v1` API とともになくなりました。それらの質問には、
@@ -132,7 +132,7 @@ ratatosk-mcp が提供する 6 つのツールの詳細リファレンスです�
   "answer_kind": "route",
   "report_ready": false,
   "read_first": "…",
-  "server_version": "1.3.0",
+  "server_version": "1.3.1",
   "privacy": "from and to were sent to the server (/v2/upgrade); use check_stack to keep versions on your side",
   "project": "etcd",
   "from": "v3.5.30",
@@ -309,7 +309,7 @@ ratatosk-mcp が提供する 6 つのツールの詳細リファレンスです�
 ```json
 {
   "hint": "…",
-  "server_version": "1.3.0",
+  "server_version": "1.3.1",
   "privacy": "versions were compared in this process; upstream requests named project slugs only (each project's recent releases, the same whatever version runs)",
   "components": [
     {
@@ -328,8 +328,8 @@ ratatosk-mcp が提供する 6 つのツールの詳細リファレンスです�
           "low": 0,
           "ungraded": 24,
           "ungraded_why": {
-            "dependency_owned": 14,
-            "no_grade_found": 10
+            "dependency_owned": 18,
+            "no_grade_found": 6
           }
         },
         "counts": {
@@ -516,8 +516,8 @@ ratatosk-mcp が提供する 6 つのツールの詳細リファレンスです�
       "low": 0,
       "ungraded": 24,
       "ungraded_why": {
-        "dependency_owned": 14,
-        "no_grade_found": 10
+        "dependency_owned": 18,
+        "no_grade_found": 6
       }
     },
     "counts": {
@@ -540,7 +540,7 @@ ratatosk-mcp が提供する 6 つのツールの詳細リファレンスです�
       "before": "v3.6.7"
     }
   ],
-  "server_version": "1.3.0",
+  "server_version": "1.3.1",
   "project": "etcd",
   "from": "v3.5.30",
   "to": "v3.7.4",
@@ -1008,10 +1008,10 @@ ratatosk-mcp が提供する 6 つのツールの詳細リファレンスです�
       "category": "CI/CD & App Delivery",
       "website": "https://argoproj.github.io",
       "latest": {
-        "version": "v3.6.3",
-        "released_on": "2026-11-24"
+        "version": "v3.6.4",
+        "released_on": "2026-12-02"
       },
-      "analyzed_releases": 70
+      "analyzed_releases": 73
     },
     {
       "slug": "artifact-hub",
