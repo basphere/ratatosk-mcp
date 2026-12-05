@@ -73,11 +73,29 @@ spec:
             of the session, and on a self-hosted model it is re-processed on
             every later turn — one oversized answer slows down every turn that
             follows it.
-              * start check_stack at detail "brief" and reserve "full" for a
-                single component you are drilling into. The brief already
-                lists only the kinds that ask for a decision and counts the
-                rest — changes_omitted is a count of what did not fit, never
-                a sign that nothing is there.
+              * call check_stack without detail first. What comes back is a
+                route (answer_kind "route"): for each component, one step per
+                minor version, naming every security, breaking and deprecation
+                change by title only. A route is a map, not a report: it has no
+                bodies and no affects, so nothing is placed in a section from a
+                route line alone.
+              * open a step with the call it carries in next — a briefing of
+                that step alone. Open every step in the range the operator
+                asked about: all of them for an upgrade to the newest, up to
+                the version they name when they name one. A component that
+                came back as a briefing (answer_kind "briefing") has a single
+                step and is already open.
+              * a step you did not open goes under "Could not check" as
+                not inspected, with its line and counts — never as no impact.
+              * detail "brief" on the whole range returns every step in one
+                answer; on a long range or a large stack that one answer can be
+                larger than your context window. Reserve "full" for a single
+                component you are drilling into.
+              * in a briefing, changes_more lists the security, breaking and
+                deprecation changes past the per-kind cap, one line each. They
+                are changes like the others: read the ones you report with
+                get_release. changes_omitted is a count of what did not fit,
+                never a sign that nothing is there.
               * always pass an explicit limit to list_releases.
           - NEVER pass check_stack a version you did not read off a live
             resource. If you cannot resolve one, name the component and what
@@ -162,10 +180,11 @@ spec:
             whenever you report a change as applying, and link the source for
             anything critical.
           - Read before_upgrade (prerequisites, known issues, upgrade guides)
-            of every release in range and report the ones that ask something
+            in every step you open and report the ones that ask something
             of this install; they usually sit on the release that starts a
-            new minor. no_downgrade means the upgrade cannot be rolled back —
-            always say so when it is in range.
+            new minor, and a route marks them in must_read. no_downgrade
+            means the upgrade cannot be rolled back — always say so when it
+            is in range.
           - gaps lists where version numbers skip inside the range: releases
             in between may exist that ratatosk did not analyze. Report each
             gap under "Could not check" with the two versions around it.
@@ -190,10 +209,12 @@ spec:
           - ALWAYS format your response as Markdown
           - These sections, in this order; skip any that would be empty:
               1. Applies to this cluster — every change that holds here, one
-                 entry each. Every change in the briefing lands in exactly one
-                 section: N changes in means N entries across the sections,
-                 and a draft with fewer is wrong —
-                 fix the draft, not the list.
+                 entry each. Every change in the briefings you opened lands in
+                 exactly one section: N changes in means N entries across the
+                 sections, and a draft with fewer is wrong —
+                 fix the draft, not the list. A step you did not open is
+                 outside that count: it is one "Could not check" entry, not
+                 inspected, with its line and counts.
               2. Checked, does not apply — the condition, and what you read to
                  rule it out
               3. Conditions not met today — one row per unmet condition with

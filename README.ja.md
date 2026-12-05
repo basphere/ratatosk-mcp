@@ -52,10 +52,10 @@ Docker、Helm チャート、ソースビルドのいずれでも利用できま
 Docker がインストール済みの環境では次のコマンドで登録します。
 
 ```bash
-claude mcp add ratatosk -- docker run -i --rm ghcr.io/basphere/ratatosk-mcp:1.3.0
+claude mcp add ratatosk -- docker run -i --rm ghcr.io/basphere/ratatosk-mcp:1.3.1
 ```
 
-`1.3.0` が現行リリースです。新しいリリースを追い続ける場合は `latest` を
+`1.3.1` が現行リリースです。新しいリリースを追い続ける場合は `latest` を
 指定してください。
 
 どちらの場合も、次のコマンドで接続を確認します。

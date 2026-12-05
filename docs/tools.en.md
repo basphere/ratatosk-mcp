@@ -26,7 +26,7 @@ returning the same response as when omitted. `list_projects` never accepted
 `lang` and still rejects it with an error. Site links (`url`) in responses also
 point to English pages.
 
-> **Measured 2026-11-29**: every response below came back from this server
+> **Measured 2026-12-05**: every response below came back from this server
 > running against the ratatosk.io `/v2` API. Release data accrues hourly, so
 > the numbers will differ if you call today; the shape of the responses will
 > not. Long responses are trimmed with `…`: an array shows its first
@@ -192,7 +192,7 @@ sends versions to the server.
   "answer_kind": "route",
   "report_ready": false,
   "read_first": "…",
-  "server_version": "1.3.0",
+  "server_version": "1.3.1",
   "privacy": "from and to were sent to the server (/v2/upgrade); use check_stack to keep versions on your side",
   "project": "etcd",
   "from": "v3.5.30",
@@ -408,7 +408,7 @@ Each element of `components` takes these fields.
 ```json
 {
   "hint": "…",
-  "server_version": "1.3.0",
+  "server_version": "1.3.1",
   "privacy": "versions were compared in this process; upstream requests named project slugs only (each project's recent releases, the same whatever version runs)",
   "components": [
     {
@@ -427,8 +427,8 @@ Each element of `components` takes these fields.
           "low": 0,
           "ungraded": 24,
           "ungraded_why": {
-            "dependency_owned": 14,
-            "no_grade_found": 10
+            "dependency_owned": 18,
+            "no_grade_found": 6
           }
         },
         "counts": {
@@ -632,8 +632,8 @@ build suffix on `from` is stripped when reading and recorded in
       "low": 0,
       "ungraded": 24,
       "ungraded_why": {
-        "dependency_owned": 14,
-        "no_grade_found": 10
+        "dependency_owned": 18,
+        "no_grade_found": 6
       }
     },
     "counts": {
@@ -656,7 +656,7 @@ build suffix on `from` is stripped when reading and recorded in
       "before": "v3.6.7"
     }
   ],
-  "server_version": "1.3.0",
+  "server_version": "1.3.1",
   "project": "etcd",
   "from": "v3.5.30",
   "to": "v3.7.4",
@@ -1151,10 +1151,10 @@ None.
       "category": "CI/CD & App Delivery",
       "website": "https://argoproj.github.io",
       "latest": {
-        "version": "v3.6.3",
-        "released_on": "2026-11-24"
+        "version": "v3.6.4",
+        "released_on": "2026-12-02"
       },
-      "analyzed_releases": 70
+      "analyzed_releases": 73
     },
     {
       "slug": "artifact-hub",
