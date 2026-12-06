@@ -24,6 +24,10 @@ jobs:
       # internal/tools is the source of truth; every allowlist must agree with it.
       - name: kagent tool allowlists match the registered tools
         run: ./scripts/check-tool-allowlists.sh
+      # The release workflow pipes the tag's CHANGELOG section through this
+      # script; a regression there would only show on the next release page.
+      - name: release notes reflow keeps code, tables and words as written
+        run: python3 scripts/reflow-release-notes.py --selftest
 
       # The allowlist check above keeps the tools reachable; this one keeps the
       # instructions honest. Both prompt regressions so far were deletions —
