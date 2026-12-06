@@ -1,0 +1,34 @@
+# One-off (2026-12-06): rewrite the bodies of the releases that were cut from
+# the wrapped CHANGELOG (v0.9.0 – v1.3.1) so they stop breaking at 78 columns.
+# Runs once, when this file lands on main, with the workflow's own token — and
+# is removed in the next commit. The words of a body never change: a body whose
+# words differ after the reflow fails the job instead of being written.
+name: reflow-release-notes
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/reflow-release-notes.yml"]
+permissions:
+  contents: write
+jobs:
+  reflow:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reflow every release body whose line breaks change
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 scripts/reflow-release-notes.py --selftest
+          gh release list --limit 200 --json tagName -q '.[].tagName' > tags.txt
+          while read -r t; do
+            gh release view "$t" --json body -q .body > before.md
+            python3 scripts/reflow-release-notes.py < before.md > after.md
+            if cmp -s before.md after.md; then echo "$t: unchanged"; continue; fi
+            if ! diff -q <(tr -s '[:space:]' '\n' < before.md) <(tr -s '[:space:]' '\n' < after.md) > /dev/null; then
+              echo "$t: words differ after the reflow — not written"; exit 1
+            fi
+            gh release edit "$t" --notes-file after.md > /dev/null
+            echo "$t: reflowed ($(wc -l < before.md) -> $(wc -l < after.md) lines)"
+          done < tags.txt
