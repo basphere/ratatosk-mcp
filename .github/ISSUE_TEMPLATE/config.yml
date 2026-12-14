@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/basphere/ratatosk-mcp/security/advisories/new
+    about: Use this form instead of opening a public issue.
+  - name: Install & usage
+    url: https://github.com/basphere/ratatosk-mcp/blob/main/docs/install.en.md
+    about: Start here if installation or connection is not working. The guide covers how to register clients, the Configuration reference, and Troubleshooting.

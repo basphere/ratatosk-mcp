@@ -1,0 +1,31 @@
+name: Feature request
+description: Propose a server change or share tool usability feedback from actual agent use.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This server is read-only and follows a no-credentials design: its tools do not require secrets. Suggestions are considered within this design; see [CONTRIBUTING.md](https://github.com/basphere/ratatosk-mcp/blob/main/CONTRIBUTING.md).
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem are you trying to solve?
+      description: Describe a situation where you were blocked while using or operating an agent, and what is unavailable or cumbersome now.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What behavior would you like?
+      description: Describe a new tool, new arguments or response values, or a change to an existing tool or its description.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What alternatives have you considered?
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Include the client or agent and whether you use the hosted endpoint or run the server yourself.

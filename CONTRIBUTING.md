@@ -134,3 +134,5 @@ removal or change is listed at the top of `CHANGELOG.md` under `Removed` or
 ## Conduct
 
 Be kind. Assume good intent.
+
+This repository follows the Contributor Covenant. The code of conduct's full text and reporting information are in [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).

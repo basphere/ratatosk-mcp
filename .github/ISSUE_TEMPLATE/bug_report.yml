@@ -1,0 +1,53 @@
+name: Bug report
+description: Report a problem with the server.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not report security vulnerabilities in a public issue. Use the reporting instructions in [SECURITY.md](https://github.com/basphere/ratatosk-mcp/blob/main/SECURITY.md).
+
+        Issues are public. Remove or replace internal details you do not want to share, such as component version lists or hostnames.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Describe what you expected and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How can this be reproduced?
+      description: Include the tool and arguments you used, or the prompt you gave the agent.
+      placeholder: Call check_stack with {"components":[{"project":"etcd","version":"v3.5.30"}]}.
+    validations:
+      required: true
+  - type: dropdown
+    id: connection
+    attributes:
+      label: Connection method
+      options:
+        - Hosted endpoint (https://ratatosk.io/mcp)
+        - Self-hosted with Docker
+        - Self-hosted with the Helm chart
+        - Self-hosted from a source build
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: server-version
+    attributes:
+      label: Server version
+      description: For a self-hosted server, the startup `listening` log line shows its `version` value at the default log level. If the image tag is a fixed version, you can enter that; if it is `latest`, use the log value. For a source build, enter the commit you built because the logged version is `dev`; leave blank for the hosted endpoint.
+  - type: input
+    id: client
+    attributes:
+      label: MCP client and version
+      placeholder: Claude Code <version> or kagent <version>
+  - type: textarea
+    id: output
+    attributes:
+      label: Output
+      description: Paste the tool response JSON, error message, or server log. Pasted text appears in a code block; no backticks are needed.
+      render: text
